@@ -1,7 +1,0 @@
-<form action="https://api.web3forms.com/submit" method="POST">
-  <input type="hidden" name="access_key" value="47be8e8b-43fe-4286-bcec-911f305c631e">
-  <input type="text" name="name" required>
-  <input type="email" name="email" required>
-  <textarea name="message" required></textarea>
-  <button type="submit">Submit</button>
-</form>
