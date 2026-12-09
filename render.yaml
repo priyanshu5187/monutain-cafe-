@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: pahado-cafe-email-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: 465
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_APP_PASSWORD
+        sync: false
+      - key: OWNER_EMAIL
+        value: nikhilcn637@gmail.com
+      - key: FRONTEND_ORIGINS
+        value: https://priyanshu5187.github.io

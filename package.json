@@ -1,0 +1,22 @@
+{
+  "name": "pahado-cafe-email-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure email API for the Pahado Ki Kuch Alag Hi Baat Hai customer enquiry form.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "nodemailer": "^6.10.0"
+  }
+}
