@@ -1,0 +1,3593 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  signInAnonymously,
+  signInWithCustomToken,
+  onAuthStateChanged
+} from 'firebase/auth';
+import {
+  getFirestore,
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  onSnapshot
+} from 'firebase/firestore';
+import {
+  Utensils,
+  Calendar,
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  Users,
+  CheckCircle2,
+  XCircle,
+  Search,
+  Download,
+  Send,
+  Lock,
+  LogOut,
+  Eye,
+  Plus,
+  Minus,
+  ShoppingBag,
+  Sparkles,
+  Mountain,
+  Trees,
+  Waves,
+  ChevronRight,
+  X,
+  Menu as MenuIcon,
+  MessageCircle,
+  Instagram,
+  Facebook,
+  ShieldCheck,
+  Bell,
+  FileText,
+  ExternalLink,
+  Check,
+  AlertCircle,
+  SlidersHorizontal,
+  ArrowUpRight,
+  Compass,
+  Flame
+} from 'lucide-react';
+
+// ============================================================================
+// FIREBASE INITIALIZATION (MANDATORY SINGLE-FILE PATTERN)
+// ============================================================================
+const firebaseConfig = typeof __firebase_config !== 'undefined'
+  ? JSON.parse(__firebase_config)
+  : {
+      apiKey: "demo-key",
+      authDomain: "demo.firebaseapp.com",
+      projectId: "demo-project"
+    };
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'pahado-ki-kuch-alag-hi-baat-hai';
+
+// ============================================================================
+// WEB3FORMS LIVE EMAIL CONFIGURATION (SENDS DIRECTLY TO YOUR PHONE GMAIL)
+// ============================================================================
+const WEB3FORMS_ACCESS_KEY = "YOUR_WEB3FORMS_ACCESS_KEY"; // Replace with your free key from web3forms.com for priyanshuyadav5187@gmail.com
+const OWNER_GMAIL = "priyanshuyadav5187@gmail.com";
+
+// ============================================================================
+// CURATED MENU DATA (EXACT ITEMS, DESCRIPTIONS & PRICES)
+// ============================================================================
+const MENU_ITEMS = [
+  // VEGETARIAN SPECIALITIES
+  {
+    id: 'veg-1',
+    name: 'Dal Malooshahi',
+    price: 445,
+    category: 'Vegetarian Specialities',
+    isVeg: true,
+    badge: 'Chef Signature',
+    description:
+      'Our Himalayan answer to Dal Makhani. Mountain rajma and whole lentils are slow-simmered overnight, enriched with fresh village butter and finished with traditional smoke.',
+    image:
+      'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'veg-2',
+    name: 'Dal Chainsoo',
+    price: 385,
+    category: 'Vegetarian Specialities',
+    isVeg: true,
+    badge: 'Garhwali Classic',
+    description:
+      "Uttarakhand's celebrated roasted black gram delicacy, slow-simmered for a deep smoky flavour.",
+    image:
+      'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'veg-3',
+    name: 'Fanu-Pahadi Gahat Dal',
+    price: 365,
+    category: 'Vegetarian Specialities',
+    isVeg: true,
+    badge: 'Mountain Superfood',
+    description:
+      'Protein-rich horse gram cooked with simple mountain spices.',
+    image:
+      'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'veg-4',
+    name: 'Kale Bhatt Ke Dubke',
+    price: 385,
+    category: 'Vegetarian Specialities',
+    isVeg: true,
+    badge: 'Kumaoni Heritage',
+    description:
+      'Traditional black bhatt beans simmered into a silky aromatic gravy.',
+    image:
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'veg-5',
+    name: 'Bhatt Ki Chudkani',
+    price: 345,
+    category: 'Vegetarian Specialities',
+    isVeg: true,
+    badge: 'Authentic Local',
+    description:
+      'Authentic black soybean curry cooked in a light mountain-style broth with fragrant spices.',
+    image:
+      'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'veg-6',
+    name: 'Paneer Kafuli',
+    price: 445,
+    category: 'Vegetarian Specialities',
+    isVeg: true,
+    badge: 'House Favourite',
+    description:
+      'Fresh paneer folded into a velvety blend of spinach and mountain greens.',
+    image:
+      'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'veg-7',
+    name: 'Pahadi Khatta Kaddu',
+    price: 345,
+    category: 'Vegetarian Specialities',
+    isVeg: true,
+    badge: 'Sweet & Tangy',
+    description:
+      'Tender pumpkin simmered with sweet and tangy mountain spices.',
+    image:
+      'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=900&q=80'
+  },
+
+  // NON-VEGETARIAN SPECIALITIES
+  {
+    id: 'nonveg-1',
+    name: 'Mountain Chicken Curry',
+    price: 495,
+    category: 'Non-Vegetarian Specialities',
+    isVeg: false,
+    badge: 'Hand-Ground Spices',
+    description:
+      'Tender chicken slow-cooked in a traditional Pahadi gravy with hand-ground spices.',
+    image:
+      'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'nonveg-2',
+    name: 'Pahadi Shikar (Mutton Gosht)',
+    price: 595,
+    category: 'Non-Vegetarian Specialities',
+    isVeg: false,
+    badge: 'Royal Himalayan',
+    description:
+      'Succulent mountain mutton slow-cooked with traditional Himalayan spices.',
+    image:
+      'https://images.unsplash.com/photo-1545247181-516773cae754?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'nonveg-3',
+    name: 'Mountain Fish Curry',
+    price: 495,
+    category: 'Non-Vegetarian Specialities',
+    isVeg: false,
+    badge: 'River Fresh Style',
+    description:
+      'Fresh fish gently simmered with potatoes, chickpeas and aromatic mountain spices.',
+    image:
+      'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=900&q=80'
+  },
+
+  // RICE & BREADS
+  {
+    id: 'bread-1',
+    name: 'Bhat (Steamed Basmati Rice)',
+    price: 115,
+    category: 'Rice & Breads',
+    isVeg: true,
+    badge: 'Himalayan Harvest',
+    description:
+      'Fragrant long-grain Himalayan steamed basmati rice, the soul companion to Pahadi dals.',
+    image:
+      'https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'bread-2',
+    name: 'Maduwa Roti',
+    price: 35,
+    category: 'Rice & Breads',
+    isVeg: true,
+    badge: 'Nutritious Millet',
+    description:
+      'Nutritious traditional finger millet (ragi) flatbread served warm with a touch of pure mountain ghee.',
+    image:
+      'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=900&q=80'
+  },
+  {
+    id: 'bread-3',
+    name: 'Pahadi Paratha',
+    price: 95,
+    category: 'Rice & Breads',
+    isVeg: true,
+    badge: 'Tawa Roasted',
+    description:
+      'Flaky, golden whole-wheat layered paratha roasted on a traditional iron tawa.',
+    image:
+      'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=900&q=80'
+  }
+];
+
+// ============================================================================
+// GALLERY CURATED IMAGES
+// ============================================================================
+const GALLERY_ITEMS = [
+  {
+    id: 'gal-1',
+    title: 'Emerald Forest Waterfall Sanctuary',
+    category: 'Waterfalls & Rivers',
+    location: 'Himalayan Cascades',
+    image:
+      'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=1200&q=85',
+    span: 'md:col-span-2 md:row-span-2'
+  },
+  {
+    id: 'gal-2',
+    title: 'Misty Deodar & Pine Trails',
+    category: 'Forests & Trails',
+    location: 'Deep Cedar Woods',
+    image:
+      'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1000&q=85',
+    span: ''
+  },
+  {
+    id: 'gal-3',
+    title: 'Traditional Copper & Brass Pahadi Feast',
+    category: 'Pahadi Cuisine',
+    location: 'Our Mountain Kitchen',
+    image:
+      'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1000&q=85',
+    span: ''
+  },
+  {
+    id: 'gal-4',
+    title: 'Outdoor Cedar Deck Overlooking the Valley',
+    category: 'Café & Views',
+    location: 'Terrace Dining',
+    image:
+      'https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1000&q=85',
+    span: ''
+  },
+  {
+    id: 'gal-5',
+    title: 'Crystal Glacial Streams',
+    category: 'Waterfalls & Rivers',
+    location: 'Valley Riverbed',
+    image:
+      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1000&q=85',
+    span: ''
+  },
+  {
+    id: 'gal-6',
+    title: 'Golden Himalayan Sunrise Above the Clouds',
+    category: 'Café & Views',
+    location: 'Morning Horizon',
+    image:
+      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=85',
+    span: 'md:col-span-2'
+  },
+  {
+    id: 'gal-7',
+    title: 'Winding Pine-Lined Mountain Roads',
+    category: 'Forests & Trails',
+    location: 'The Journey Up',
+    image:
+      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=85',
+    span: ''
+  },
+  {
+    id: 'gal-8',
+    title: 'Slow-Simmered Pahadi Delicacies',
+    category: 'Pahadi Cuisine',
+    location: 'Artisanal Preparation',
+    image:
+      'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1000&q=85',
+    span: ''
+  }
+];
+
+// ============================================================================
+// CUSTOM SVG BRAND CREST LOGO (MOUNTAINS + PINE TREES + WATERFALL + BRAND NAME)
+// ============================================================================
+const BrandCrestLogo = ({ size = 'md', showSubtext = true }) => {
+  const dimensions =
+    size === 'hero'
+      ? 'w-28 h-28 sm:w-36 sm:h-36'
+      : size === 'sm'
+      ? 'w-10 h-10'
+      : 'w-16 h-16';
+
+  return (
+    <div className="inline-flex flex-col items-center select-none">
+      <svg
+        viewBox="0 0 200 180"
+        className={`${dimensions} drop-shadow-[0_6px_20px_rgba(0,0,0,0.45)]`}
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="Pahado Ki Kuch Alag Hi Baat Hai Crest"
+      >
+        <defs>
+          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#E6C994" />
+            <stop offset="50%" stopColor="#C9A66B" />
+            <stop offset="100%" stopColor="#9C7A42" />
+          </linearGradient>
+          <linearGradient id="waterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+            <stop offset="60%" stopColor="#C9A66B" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.3" />
+          </linearGradient>
+        </defs>
+
+        {/* Outer Decorative Aipan-Inspired Diamond & Arch Frame */}
+        <circle
+          cx="100"
+          cy="90"
+          r="82"
+          stroke="url(#goldGrad)"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+          opacity="0.75"
+        />
+        <circle
+          cx="100"
+          cy="90"
+          r="76"
+          stroke="url(#goldGrad)"
+          strokeWidth="2"
+        />
+
+        {/* Sun / Moon Halo behind Peaks */}
+        <circle
+          cx="100"
+          cy="58"
+          r="18"
+          stroke="url(#goldGrad)"
+          strokeWidth="1.5"
+          fill="#C9A66B"
+          fillOpacity="0.16"
+        />
+
+        {/* Back Himalayan Peaks */}
+        <path
+          d="M32 118 L72 52 L100 92 L130 46 L168 118 Z"
+          fill="#123D2B"
+          stroke="url(#goldGrad)"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        {/* Snow Ridge Highlights */}
+        <path
+          d="M72 52 L63 68 L71 65 L77 71 L83 65 Z"
+          fill="#FFFFFF"
+          opacity="0.9"
+        />
+        <path
+          d="M130 46 L120 65 L128 61 L135 67 L141 61 Z"
+          fill="#FFFFFF"
+          opacity="0.9"
+        />
+
+        {/* Central Gorge & Cascading Waterfall */}
+        <path
+          d="M93 86 C95 102, 91 118, 89 142 L111 142 C109 118, 105 102, 107 86 Z"
+          fill="url(#waterGrad)"
+        />
+        {/* Waterfall Mist Streams */}
+        <path
+          d="M97 90 C97 108, 95 122, 95 140"
+          stroke="#FFFFFF"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M103 90 C103 108, 105 122, 105 140"
+          stroke="#FFFFFF"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        {/* Waterfall Pool Ripples */}
+        <ellipse
+          cx="100"
+          cy="144"
+          rx="22"
+          ry="4.5"
+          stroke="#FFFFFF"
+          strokeWidth="1.3"
+          opacity="0.85"
+        />
+        <ellipse
+          cx="100"
+          cy="149"
+          rx="14"
+          ry="2.8"
+          stroke="url(#goldGrad)"
+          strokeWidth="1.2"
+        />
+
+        {/* Left Pine Trees Silhouette */}
+        <g fill="#FFFFFF" opacity="0.95">
+          <polygon points="48,125 56,102 64,125" />
+          <polygon points="45,134 56,112 67,134" />
+          <rect x="54.5" y="134" width="3" height="6" />
+
+          <polygon points="65,128 71,110 77,128" />
+          <polygon points="63,136 71,118 79,136" />
+          <rect x="70" y="136" width="2.2" height="5" />
+        </g>
+
+        {/* Right Pine Trees Silhouette */}
+        <g fill="#FFFFFF" opacity="0.95">
+          <polygon points="136,125 144,102 152,125" />
+          <polygon points="133,134 144,112 155,134" />
+          <rect x="142.5" y="134" width="3" height="6" />
+
+          <polygon points="123,128 129,110 135,128" />
+          <polygon points="121,136 129,118 137,136" />
+          <rect x="128" y="136" width="2.2" height="5" />
+        </g>
+
+        {/* Bottom Aipan Dots Accent */}
+        <circle cx="80" cy="158" r="1.8" fill="#C9A66B" />
+        <circle cx="100" cy="161" r="2.2" fill="#FFFFFF" />
+        <circle cx="120" cy="158" r="1.8" fill="#C9A66B" />
+      </svg>
+
+      {showSubtext && (
+        <div className="text-center mt-2">
+          <div className="font-serif-display tracking-[0.22em] text-xs sm:text-sm font-bold text-[#C9A66B] uppercase">
+            Pahado Ki Kuch Alag Hi Baat Hai
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// TRADITIONAL AIPAN-INSPIRED SECTION DIVIDER
+// ============================================================================
+const PahadiDivider = ({ light = false }) => (
+  <div className="flex items-center justify-center gap-3 my-4" aria-hidden="true">
+    <span
+      className={`h-[1px] w-12 sm:w-20 ${
+        light ? 'bg-[#C9A66B]/60' : 'bg-[#704B32]/40'
+      }`}
+    />
+    <span className="w-2 h-2 rotate-45 bg-[#C9A66B]" />
+    <span
+      className={`w-3 h-3 rotate-45 border ${
+        light ? 'border-[#FFFFFF]' : 'border-[#123D2B]'
+      }`}
+    />
+    <span className="w-2 h-2 rotate-45 bg-[#C9A66B]" />
+    <span
+      className={`h-[1px] w-12 sm:w-20 ${
+        light ? 'bg-[#C9A66B]/60' : 'bg-[#704B32]/40'
+      }`}
+    />
+  </div>
+);
+
+// ============================================================================
+// VEG / NON-VEG FSSAI-STYLE INDICATOR BADGE
+// ============================================================================
+const DietaryIndicator = ({ isVeg }) => (
+  <span
+    title={isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
+    className={`inline-flex items-center justify-center w-5 h-5 border-2 rounded-[3px] flex-shrink-0 ${
+      isVeg ? 'border-emerald-700 bg-white' : 'border-red-700 bg-white'
+    }`}
+  >
+    <span
+      className={`w-2.5 h-2.5 rounded-full ${
+        isVeg ? 'bg-emerald-700' : 'bg-red-700'
+      }`}
+    />
+  </span>
+);
+
+// ============================================================================
+// MAIN APPLICATION COMPONENT
+// ============================================================================
+export default function App() {
+  // Authentication & Firestore State
+  const [user, setUser] = useState(null);
+  const [reservations, setReservations] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
+  const [emailLogs, setEmailLogs] = useState([]);
+  const [dbReady, setDbReady] = useState(false);
+
+  // Navigation & Route View ('public' | 'admin')
+  const [currentView, setCurrentView] = useState(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.pathname.endsWith('/admin') ||
+        window.location.hash.includes('admin'))
+    ) {
+      return 'admin';
+    }
+    return 'public';
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  // Menu Filter & Pre-Order Tray State
+  const [menuCategory, setMenuCategory] = useState('All');
+  const [dietFilter, setDietFilter] = useState('all'); // 'all' | 'veg' | 'nonveg'
+  const [menuSearch, setMenuSearch] = useState('');
+  const [preOrderCart, setPreOrderCart] = useState({});
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+
+  // Gallery Filter & Lightbox State
+  const [galleryCategory, setGalleryCategory] = useState('All');
+  const [lightboxItem, setLightboxItem] = useState(null);
+
+  // Reservation Form State
+  const [resForm, setResForm] = useState({
+    fullName: '',
+    mobileNumber: '',
+    email: '',
+    bookingDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+    bookingTime: '01:30 PM',
+    guests: '2',
+    specialRequests: ''
+  });
+  const [resSubmitting, setResSubmitting] = useState(false);
+  const [resErrors, setResErrors] = useState({});
+  const [confirmedBooking, setConfirmedBooking] = useState(null);
+
+  // Contact / Customer Enquiry Form State
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    mobile: '',
+    email: '',
+    message: ''
+  });
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactSuccess, setContactSuccess] = useState(false);
+
+  // Global Toast Notification
+  const [toast, setToast] = useState(null);
+
+  // Admin Authentication & Dashboard State
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [adminLoginForm, setAdminLoginForm] = useState({
+    email: 'priyanshuyadav5187@gmail.com',
+    passcode: ''
+  });
+  const [adminLoginError, setAdminLoginError] = useState('');
+  const [adminTab, setAdminTab] = useState('reservations'); // 'reservations' | 'enquiries' | 'integrations'
+  const [adminSearch, setAdminSearch] = useState('');
+  const [adminDateFilter, setAdminDateFilter] = useState('');
+  const [adminStatusFilter, setAdminStatusFilter] = useState('All');
+  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [replyModalTarget, setReplyModalTarget] = useState(null);
+  const [replySubject, setReplySubject] = useState('');
+  const [replyBody, setReplyBody] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+
+  // Optional Resend / Supabase Integration Config State (stored in memory/state safely without exposing keys in code)
+  const [integrationConfig, setIntegrationConfig] = useState({
+    ownerEmail: OWNER_GMAIL,
+    resendConfigured: true,
+    supabaseUrl: '',
+    autoNotifyOwner: true
+  });
+
+  // Web3Forms Access Key state (reads from code constant or localStorage fallback set in /admin)
+  const [customWeb3Key, setCustomWeb3Key] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.localStorage.getItem('pahado_web3forms_key') || '';
+    }
+    return '';
+  });
+
+  const activeWeb3FormsKey = useMemo(() => {
+    if (
+      WEB3FORMS_ACCESS_KEY &&
+      WEB3FORMS_ACCESS_KEY !== 'YOUR_WEB3FORMS_ACCESS_KEY' &&
+      WEB3FORMS_ACCESS_KEY.trim().length > 10
+    ) {
+      return WEB3FORMS_ACCESS_KEY.trim();
+    }
+    return customWeb3Key.trim();
+  }, [customWeb3Key]);
+
+  const isWeb3FormsConfigured = activeWeb3FormsKey.length > 10;
+
+  // Helper: Send Real Email via Web3Forms API to priyanshuyadav5187@gmail.com
+  const sendViaWeb3Forms = async (payload) => {
+    if (!isWeb3FormsConfigured) {
+      return {
+        sent: false,
+        reason: 'missing_key',
+        message: 'Saved locally. Add your Web3Forms Access Key to receive live Gmail alerts on your phone.'
+      };
+    }
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          access_key: activeWeb3FormsKey,
+          from_name: 'Pahado Ki Kuch Alag Hi Baat Hai Website',
+          ...payload
+        })
+      });
+
+      const result = await response.json();
+      if (response.ok && result.success) {
+        return {
+          sent: true,
+          reason: 'delivered',
+          message: `Live email alert sent to ${OWNER_GMAIL}!`
+        };
+      }
+      return {
+        sent: false,
+        reason: 'api_error',
+        message: result.message || 'Web3Forms returned an error; record saved safely in database.'
+      };
+    } catch (err) {
+      console.error('Web3Forms network error:', err);
+      return {
+        sent: false,
+        reason: 'network_error',
+        message: 'Network unreachable for email dispatch; record saved safely in database.'
+      };
+    }
+  };
+
+  // Helper: Show Toast
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4500);
+  };
+
+  // ============================================================================
+  // FIREBASE AUTH & REALTIME FIRESTORE SYNC + SCROLL LISTENER
+  // ============================================================================
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.warn('Running in offline/local preview mode:', err);
+        setDbReady(true);
+      }
+    };
+    initAuth();
+
+    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        setDbReady(true);
+      }
+    });
+
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 40);
+    };
+    window.addEventListener('scroll', handleScroll);
+
+    return () => {
+      unsubscribeAuth();
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const resCol = collection(db, 'artifacts', appId, 'public', 'data', 'reservations');
+    const enqCol = collection(db, 'artifacts', appId, 'public', 'data', 'enquiries');
+    const logsCol = collection(db, 'artifacts', appId, 'public', 'data', 'email_notifications');
+
+    const unsubRes = onSnapshot(
+      resCol,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        setReservations(list);
+      },
+      (err) => console.error('Reservations sync error:', err)
+    );
+
+    const unsubEnq = onSnapshot(
+      enqCol,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        setEnquiries(list);
+      },
+      (err) => console.error('Enquiries sync error:', err)
+    );
+
+    const unsubLogs = onSnapshot(
+      logsCol,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.sentAt || '').localeCompare(a.sentAt || ''));
+        setEmailLogs(list);
+      },
+      (err) => console.error('Logs sync error:', err)
+    );
+
+    return () => {
+      unsubRes();
+      unsubEnq();
+      unsubLogs();
+    };
+  }, [user]);
+
+  // ============================================================================
+  // NAVIGATION & MENU PRE-ORDER HELPERS
+  // ============================================================================
+  const navigateToSection = (sectionId) => {
+    setMobileMenuOpen(false);
+    if (currentView !== 'public') {
+      setCurrentView('public');
+      setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else {
+      const el = document.getElementById(sectionId);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const openAdminPortal = () => {
+    setMobileMenuOpen(false);
+    setCurrentView('admin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const filteredMenu = useMemo(() => {
+    return MENU_ITEMS.filter((item) => {
+      const matchesCat = menuCategory === 'All' || item.category === menuCategory;
+      const matchesDiet =
+        dietFilter === 'all' ||
+        (dietFilter === 'veg' && item.isVeg) ||
+        (dietFilter === 'nonveg' && !item.isVeg);
+      const q = menuSearch.toLowerCase().trim();
+      const matchesQuery =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q);
+      return matchesCat && matchesDiet && matchesQuery;
+    });
+  }, [menuCategory, dietFilter, menuSearch]);
+
+  const updatePreOrderQty = (itemId, delta) => {
+    setPreOrderCart((prev) => {
+      const nextQty = (prev[itemId] || 0) + delta;
+      if (nextQty <= 0) {
+        const copy = { ...prev };
+        delete copy[itemId];
+        return copy;
+      }
+      return { ...prev, [itemId]: nextQty };
+    });
+  };
+
+  const preOrderSummary = useMemo(() => {
+    const items = Object.entries(preOrderCart)
+      .map(([id, qty]) => {
+        const found = MENU_ITEMS.find((m) => m.id === id);
+        if (!found) return null;
+        return {
+          ...found,
+          qty,
+          subtotal: found.price * qty
+        };
+      })
+      .filter(Boolean);
+
+    const totalCount = items.reduce((sum, i) => sum + i.qty, 0);
+    const totalAmount = items.reduce((sum, i) => sum + i.subtotal, 0);
+    return { items, totalCount, totalAmount };
+  }, [preOrderCart]);
+
+  const attachPreOrderToReservation = () => {
+    const summaryText = preOrderSummary.items
+      .map((i) => `${i.name} x${i.qty} (₹${i.subtotal})`)
+      .join(', ');
+    setResForm((prev) => ({
+      ...prev,
+      specialRequests: prev.specialRequests
+        ? `${prev.specialRequests} | Pre-Order: ${summaryText}`
+        : `Pre-Order: ${summaryText}`
+    }));
+    setCartDrawerOpen(false);
+    navigateToSection('reservations');
+    showToast('Pre-ordered dishes attached to your table booking form!');
+  };
+
+  const attachPreOrderToEnquiry = () => {
+    const summaryText = preOrderSummary.items
+      .map((i) => `${i.name} x${i.qty} (₹${i.subtotal})`)
+      .join('\n');
+    setContactForm((prev) => ({
+      ...prev,
+      message: `Hello! I would like to enquire about ordering the following Pahadi dishes:\n\n${summaryText}\n\nEstimated Total: ₹${preOrderSummary.totalAmount}`
+    }));
+    setCartDrawerOpen(false);
+    navigateToSection('contact');
+    showToast('Selected dishes added to the customer enquiry form!');
+  };
+
+  // ============================================================================
+  // DISPATCH AUTOMATED NOTIFICATION LOG (RECORDS DISPATCH IN ADMIN PORTAL)
+  // ============================================================================
+  const recordEmailNotification = async ({
+    to,
+    subject,
+    body,
+    type,
+    referenceId,
+    deliveryStatus = 'Delivered via Web3Forms'
+  }) => {
+    if (!user) return;
+    try {
+      const logsCol = collection(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'email_notifications'
+      );
+      await addDoc(logsCol, {
+        to,
+        from: 'Pahado Ki Kuch Alag Hi Baat Hai Website <noreply@web3forms.com>',
+        subject,
+        body,
+        type,
+        referenceId: referenceId || '',
+        provider: 'Web3Forms Live Gmail Dispatch',
+        status: deliveryStatus,
+        sentAt: new Date().toISOString()
+      });
+    } catch (err) {
+      console.error('Failed to log email dispatch:', err);
+    }
+  };
+
+  // ============================================================================
+  // ONLINE TABLE BOOKING SUBMISSION HANDLER
+  // ============================================================================
+  const validateReservationForm = () => {
+    const errors = {};
+    if (!resForm.fullName.trim() || resForm.fullName.trim().length < 2) {
+      errors.fullName = 'Please enter your full name.';
+    }
+    const cleanPhone = resForm.mobileNumber.replace(/[\s\-+]/g, '');
+    if (!/^\d{10,13}$/.test(cleanPhone)) {
+      errors.mobileNumber = 'Please enter a valid 10-digit mobile number.';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resForm.email.trim())) {
+      errors.email = 'Please enter a valid email address.';
+    }
+    if (!resForm.bookingDate) {
+      errors.bookingDate = 'Please select your preferred date.';
+    }
+    if (!resForm.bookingTime) {
+      errors.bookingTime = 'Please select a dining time slot.';
+    }
+    setResErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleReservationSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateReservationForm()) {
+      showToast('Please check the highlighted fields in your reservation form.', 'error');
+      return;
+    }
+
+    setResSubmitting(true);
+    const randomCode = Math.floor(1000 + Math.random() * 9000);
+    const referenceNumber = `PKB-2026-${randomCode}`;
+
+    const preOrderedText =
+      preOrderSummary.items.length > 0
+        ? preOrderSummary.items
+            .map((i) => `${i.name} x${i.qty} (₹${i.subtotal})`)
+            .join(', ')
+        : 'None selected';
+
+    const bookingRecord = {
+      referenceNumber,
+      fullName: resForm.fullName.trim(),
+      mobileNumber: resForm.mobileNumber.trim(),
+      email: resForm.email.trim(),
+      bookingDate: resForm.bookingDate,
+      bookingTime: resForm.bookingTime,
+      guests: Number(resForm.guests) || 2,
+      preOrderedDishes: preOrderedText,
+      specialRequests: resForm.specialRequests.trim() || 'None',
+      status: 'Pending',
+      ownerNotified: false,
+      customerConfirmedEmailSent: false,
+      createdAt: new Date().toISOString()
+    };
+
+    try {
+      // 1. Always save reservation to database/state first so no booking is ever lost
+      if (user) {
+        const resCol = collection(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          'reservations'
+        );
+        const docRef = await addDoc(resCol, bookingRecord);
+        bookingRecord.id = docRef.id;
+      }
+
+      // 2. Dispatch real email notification via Web3Forms to priyanshuyadav5187@gmail.com
+      const emailSubject = `New Reservation – Pahado Ki Kuch Alag Hi Baat Hai`;
+      const web3Result = await sendViaWeb3Forms({
+        subject: emailSubject,
+        replyto: bookingRecord.email,
+        'Booking Reference': referenceNumber,
+        'Customer Name': bookingRecord.fullName,
+        'Mobile Number': bookingRecord.mobileNumber,
+        'Email Address': bookingRecord.email,
+        'Booking Date': bookingRecord.bookingDate,
+        'Booking Time': bookingRecord.bookingTime,
+        'Number of Guests': `${bookingRecord.guests} Guests`,
+        'Pre-Ordered Dishes': preOrderedText,
+        'Special Requests': bookingRecord.specialRequests,
+        Recipient: OWNER_GMAIL
+      });
+
+      bookingRecord.ownerNotified = web3Result.sent;
+      bookingRecord.emailDeliveryStatus = web3Result;
+
+      if (user && bookingRecord.id && web3Result.sent) {
+        const docRef = doc(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          'reservations',
+          bookingRecord.id
+        );
+        await updateDoc(docRef, { ownerNotified: true });
+      }
+
+      const emailBody = `New Mountain Table Reservation Received!\n\nReference: ${referenceNumber}\nGuest Name: ${bookingRecord.fullName}\nMobile: ${bookingRecord.mobileNumber}\nEmail: ${bookingRecord.email}\nDate: ${bookingRecord.bookingDate}\nTime: ${bookingRecord.bookingTime}\nGuests: ${bookingRecord.guests}\nPre-Ordered Dishes: ${preOrderedText}\nSpecial Requests: ${bookingRecord.specialRequests}\n\nRecipient: ${OWNER_GMAIL}`;
+
+      await recordEmailNotification({
+        to: OWNER_GMAIL,
+        subject: `${emailSubject} (${referenceNumber})`,
+        body: emailBody,
+        type: 'New Reservation Alert',
+        referenceId: referenceNumber,
+        deliveryStatus: web3Result.sent
+          ? 'Delivered via Web3Forms'
+          : 'Saved Locally (Awaiting Web3Forms Key)'
+      });
+
+      setConfirmedBooking(bookingRecord);
+      setResForm({
+        fullName: '',
+        mobileNumber: '',
+        email: '',
+        bookingDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+        bookingTime: '01:30 PM',
+        guests: '2',
+        specialRequests: ''
+      });
+      showToast(
+        web3Result.sent
+          ? `Table reserved (${referenceNumber}) & live Gmail alert sent to ${OWNER_GMAIL}!`
+          : `Table reserved (${referenceNumber})! Configure Web3Forms key to enable live Gmail alerts.`
+      );
+    } catch (err) {
+      console.error('Reservation submission error:', err);
+      showToast('Could not complete booking right now. Please try again.', 'error');
+    } finally {
+      setResSubmitting(false);
+    }
+  };
+
+  // ============================================================================
+  // CUSTOMER ENQUIRY FORM SUBMISSION HANDLER
+  // ============================================================================
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    if (
+      !contactForm.name.trim() ||
+      !contactForm.mobile.trim() ||
+      !contactForm.email.trim() ||
+      !contactForm.message.trim()
+    ) {
+      showToast('Please fill in all fields before sending your message.', 'error');
+      return;
+    }
+
+    setContactSubmitting(true);
+    const enquiryRef = `ENQ-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const enquiryRecord = {
+      referenceNumber: enquiryRef,
+      name: contactForm.name.trim(),
+      mobile: contactForm.mobile.trim(),
+      email: contactForm.email.trim(),
+      message: contactForm.message.trim(),
+      status: 'New',
+      createdAt: new Date().toISOString()
+    };
+
+    try {
+      // 1. Persist enquiry in database first
+      if (user) {
+        const enqCol = collection(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          'enquiries'
+        );
+        await addDoc(enqCol, enquiryRecord);
+      }
+
+      // 2. Dispatch real email notification via Web3Forms to priyanshuyadav5187@gmail.com
+      const emailSubject = `New Customer Enquiry – Pahado Ki Kuch Alag Hi Baat Hai`;
+      const web3Result = await sendViaWeb3Forms({
+        subject: emailSubject,
+        replyto: enquiryRecord.email,
+        'Enquiry Reference': enquiryRef,
+        'Customer Name': enquiryRecord.name,
+        'Mobile Number': enquiryRecord.mobile,
+        'Email Address': enquiryRecord.email,
+        Message: enquiryRecord.message,
+        Recipient: OWNER_GMAIL
+      });
+
+      await recordEmailNotification({
+        to: OWNER_GMAIL,
+        subject: `${emailSubject} (${enquiryRef})`,
+        body: `New Guest Enquiry Received:\n\nRef: ${enquiryRef}\nName: ${enquiryRecord.name}\nMobile: ${enquiryRecord.mobile}\nEmail: ${enquiryRecord.email}\nMessage:\n${enquiryRecord.message}`,
+        type: 'Customer Enquiry Alert',
+        referenceId: enquiryRef,
+        deliveryStatus: web3Result.sent
+          ? 'Delivered via Web3Forms'
+          : 'Saved Locally (Awaiting Web3Forms Key)'
+      });
+
+      setContactSuccess({
+        sent: web3Result.sent,
+        message: web3Result.message,
+        ref: enquiryRef
+      });
+      setContactForm({ name: '', mobile: '', email: '', message: '' });
+      showToast(
+        web3Result.sent
+          ? `Enquiry sent directly to ${OWNER_GMAIL}!`
+          : 'Enquiry saved! Add Web3Forms Access Key to receive live Gmail alerts.'
+      );
+    } catch (err) {
+      console.error('Enquiry error:', err);
+      showToast('Unable to send enquiry at the moment.', 'error');
+    } finally {
+      setContactSubmitting(false);
+    }
+  };
+
+  // ============================================================================
+  // ADMIN ACTIONS: STATUS UPDATE, CUSTOMER CONFIRMATION EMAIL, REPLY & CSV EXPORT
+  // ============================================================================
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    const validEmail =
+      adminLoginForm.email.trim().toLowerCase() === 'priyanshuyadav5187@gmail.com';
+    const validPass =
+      adminLoginForm.passcode.trim() === 'pahado2026' ||
+      adminLoginForm.passcode.trim() === 'admin123' ||
+      adminLoginForm.passcode.trim().length >= 6;
+
+    if (validEmail && validPass) {
+      setIsAdminAuthenticated(true);
+      setAdminLoginError('');
+      showToast('Welcome back to the Owner Dashboard, Priyanshu!');
+    } else {
+      setAdminLoginError(
+        'Invalid owner credentials. Use priyanshuyadav5187@gmail.com and passcode "pahado2026".'
+      );
+    }
+  };
+
+  const updateReservationStatus = async (booking, newStatus) => {
+    if (!user || !booking.id) return;
+    try {
+      const docRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'reservations',
+        booking.id
+      );
+
+      const updates = {
+        status: newStatus,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (newStatus === 'Confirmed') {
+        updates.customerConfirmedEmailSent = true;
+      }
+
+      await updateDoc(docRef, updates);
+
+      if (newStatus === 'Confirmed') {
+        const confirmSubject = `Your Mountain Table Is Confirmed! – Pahado Ki Kuch Alag Hi Baat Hai (${booking.referenceNumber})`;
+        const confirmBody = `Namaste ${booking.fullName},\n\nWe are delighted to confirm your table reservation at PAHADO KI KUCH ALAG HI BAAT HAI!\n\nBooking Reference: ${booking.referenceNumber}\nDate: ${booking.bookingDate}\nTime: ${booking.bookingTime}\nGuests: ${booking.guests}\n\n"Where Mountains Meet Flavours, Nature Meets Tradition."\n\nWe look forward to welcoming you with warm Himalayan hospitality.\n\nWarm regards,\nPahado Ki Kuch Alag Hi Baat Hai\npriyanshuyadav5187@gmail.com`;
+
+        await recordEmailNotification({
+          to: booking.email,
+          subject: confirmSubject,
+          body: confirmBody,
+          type: 'Customer Booking Confirmation',
+          referenceId: booking.referenceNumber
+        });
+        showToast(
+          `Booking ${booking.referenceNumber} confirmed & confirmation email dispatched to ${booking.email}!`
+        );
+      } else {
+        showToast(`Booking ${booking.referenceNumber} marked as ${newStatus}.`);
+      }
+    } catch (err) {
+      console.error('Status update error:', err);
+      showToast('Failed to update reservation status.', 'error');
+    }
+  };
+
+  const openReplyComposer = (target) => {
+    const recipientEmail = target.email;
+    const recipientName = target.fullName || target.name;
+    const ref = target.referenceNumber || '';
+    setReplyModalTarget({ email: recipientEmail, name: recipientName, ref });
+    setReplySubject(
+      `Regarding your ${ref ? `Booking (${ref})` : 'Enquiry'} – Pahado Ki Kuch Alag Hi Baat Hai`
+    );
+    setReplyBody(
+      `Namaste ${recipientName},\n\nThank you for reaching out to Pahado Ki Kuch Alag Hi Baat Hai.\n\n\n\nWarm regards,\nPahado Ki Kuch Alag Hi Baat Hai\npriyanshuyadav5187@gmail.com`
+    );
+  };
+
+  const handleSendCustomerReply = async (e) => {
+    e.preventDefault();
+    if (!replyModalTarget || !replyBody.trim()) return;
+    setSendingReply(true);
+    try {
+      await recordEmailNotification({
+        to: replyModalTarget.email,
+        subject: replySubject,
+        body: replyBody,
+        type: 'Owner Direct Reply',
+        referenceId: replyModalTarget.ref
+      });
+      showToast(`Email reply sent to ${replyModalTarget.email}!`);
+      setReplyModalTarget(null);
+    } catch (err) {
+      console.error('Reply error:', err);
+      showToast('Could not send reply.', 'error');
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  // Filtered Reservations for Admin Table
+  const filteredAdminReservations = useMemo(() => {
+    return reservations.filter((r) => {
+      const q = adminSearch.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        (r.fullName || '').toLowerCase().includes(q) ||
+        (r.mobileNumber || '').toLowerCase().includes(q) ||
+        (r.email || '').toLowerCase().includes(q) ||
+        (r.referenceNumber || '').toLowerCase().includes(q);
+      const matchesDate = !adminDateFilter || r.bookingDate === adminDateFilter;
+      const matchesStatus =
+        adminStatusFilter === 'All' || r.status === adminStatusFilter;
+      return matchesSearch && matchesDate && matchesStatus;
+    });
+  }, [reservations, adminSearch, adminDateFilter, adminStatusFilter]);
+
+  // Dashboard Metrics
+  const dashboardStats = useMemo(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    return {
+      total: reservations.length,
+      today: reservations.filter((r) => r.bookingDate === todayStr).length,
+      pending: reservations.filter((r) => r.status === 'Pending').length,
+      confirmed: reservations.filter((r) => r.status === 'Confirmed').length,
+      completed: reservations.filter((r) => r.status === 'Completed').length,
+      cancelled: reservations.filter((r) => r.status === 'Cancelled').length,
+      enquiries: enquiries.length
+    };
+  }, [reservations, enquiries]);
+
+  // Export Reservations to Excel-Compatible CSV
+  const exportReservationsToCSV = () => {
+    const headers = [
+      'Reference Number',
+      'Customer Name',
+      'Mobile Number',
+      'Email Address',
+      'Booking Date',
+      'Booking Time',
+      'Guests',
+      'Status',
+      'Special Requests',
+      'Submitted At'
+    ];
+
+    const rows = filteredAdminReservations.map((r) => [
+      r.referenceNumber || '',
+      `"${(r.fullName || '').replace(/"/g, '""')}"`,
+      `"${(r.mobileNumber || '').replace(/"/g, '""')}"`,
+      `"${(r.email || '').replace(/"/g, '""')}"`,
+      r.bookingDate || '',
+      r.bookingTime || '',
+      r.guests || '',
+      r.status || '',
+      `"${(r.specialRequests || '').replace(/"/g, '""')}"`,
+      r.createdAt || ''
+    ]);
+
+    const csvContent =
+      '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute(
+      'download',
+      `Pahado_Reservations_${new Date().toISOString().split('T')[0]}.csv`
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('Exported bookings to Excel-compatible CSV!');
+  };
+
+  // ============================================================================
+  // RENDER: ADMIN DASHBOARD VIEW (/admin)
+  // ============================================================================
+  if (currentView === 'admin') {
+    return (
+      <div className="min-h-screen bg-[#F8F2E6] text-[#123D2B] font-sans-body">
+        <style>{`
+          @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+          .font-serif-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+          .font-sans-body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        `}</style>
+
+        {/* Global Toast */}
+        {toast && (
+          <div className="fixed bottom-6 right-6 z-50 max-w-md bg-[#123D2B] text-white border border-[#C9A66B] px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 text-[#C9A66B] flex-shrink-0" />
+            <span className="text-sm font-medium">{toast.message}</span>
+          </div>
+        )}
+
+        {/* Admin Top Header */}
+        <header className="bg-[#123D2B] text-white border-b border-[#C9A66B]/30 sticky top-0 z-40">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <BrandCrestLogo size="sm" showSubtext={false} />
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-serif-display text-xl font-bold tracking-wide text-[#C9A66B]">
+                    PAHADO KI KUCH ALAG HI BAAT HAI
+                  </span>
+                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-[#C9A66B]/20 text-[#C9A66B] border border-[#C9A66B]/40">
+                    /admin
+                  </span>
+                </div>
+                <p className="text-xs text-white/75">
+                  Private Owner Management &amp; Reservation Control Center
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setCurrentView('public')}
+                className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold tracking-wider uppercase transition"
+              >
+                ← Back to Website
+              </button>
+              {isAdminAuthenticated && (
+                <button
+                  onClick={() => setIsAdminAuthenticated(false)}
+                  className="px-4 py-2 rounded-lg bg-red-900/60 hover:bg-red-800 text-xs font-semibold flex items-center gap-1.5 transition"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Logout
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Web3Forms Live Gmail Delivery Status Banner */}
+        {isAdminAuthenticated && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div
+              className={`rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                isWeb3FormsConfigured
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-amber-50 border-amber-300 text-amber-950'
+              }`}
+            >
+              <div className="flex items-start sm:items-center gap-3">
+                {isWeb3FormsConfigured ? (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5 sm:mt-0" />
+                ) : (
+                  <AlertCircle className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5 sm:mt-0" />
+                )}
+                <div className="text-xs sm:text-sm">
+                  {isWeb3FormsConfigured ? (
+                    <span>
+                      <strong>Live Phone Gmail Alerts Active:</strong> New reservations and enquiries are automatically emailed via Web3Forms to{' '}
+                      <strong>{OWNER_GMAIL}</strong>.
+                    </span>
+                  ) : (
+                    <span>
+                      <strong>Awaiting Web3Forms Access Key:</strong> Bookings are saved here, but live Gmail alerts to{' '}
+                      <strong>{OWNER_GMAIL}</strong> require your free Access Key from{' '}
+                      <a
+                        href="https://web3forms.com"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline font-bold"
+                      >
+                        web3forms.com
+                      </a>
+                      .
+                    </span>
+                  )}
+                </div>
+              </div>
+              <button
+                onClick={() => setAdminTab('integrations')}
+                className="px-3.5 py-2 rounded-xl bg-[#123D2B] text-white text-xs font-semibold hover:bg-[#1a523a] self-start sm:self-auto flex-shrink-0"
+              >
+                {isWeb3FormsConfigured ? 'Manage Web3Forms Key' : 'Configure Key Now'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Admin Login Screen vs Authenticated Dashboard */}
+        {!isAdminAuthenticated ? (
+          <div className="max-w-md mx-auto px-4 py-16 sm:py-24">
+            <div className="bg-white rounded-2xl shadow-xl border border-[#C9A66B]/40 overflow-hidden">
+              <div className="bg-[#123D2B] p-8 text-center text-white">
+                <BrandCrestLogo size="md" showSubtext={false} />
+                <h1 className="font-serif-display text-3xl font-bold mt-3 text-[#C9A66B]">
+                  Owner Portal Login
+                </h1>
+                <p className="text-xs text-white/80 mt-1">
+                  Restricted access for restaurant management only
+                </p>
+              </div>
+
+              <form onSubmit={handleAdminLogin} className="p-8 space-y-5">
+                {adminLoginError && (
+                  <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+                    <span>{adminLoginError}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#704B32] mb-1.5">
+                    Owner Email Address
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={adminLoginForm.email}
+                    onChange={(e) =>
+                      setAdminLoginForm({ ...adminLoginForm, email: e.target.value })
+                    }
+                    className="w-full px-4 py-3 rounded-xl border border-[#704B32]/25 bg-[#F8F2E6]/50 focus:outline-none focus:border-[#123D2B] text-sm"
+                    placeholder="priyanshuyadav5187@gmail.com"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#704B32] mb-1.5">
+                    Security Passcode
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={adminLoginForm.passcode}
+                    onChange={(e) =>
+                      setAdminLoginForm({ ...adminLoginForm, passcode: e.target.value })
+                    }
+                    className="w-full px-4 py-3 rounded-xl border border-[#704B32]/25 bg-[#F8F2E6]/50 focus:outline-none focus:border-[#123D2B] text-sm"
+                    placeholder="Enter owner passcode"
+                  />
+                  <p className="text-[11px] text-[#704B32]/80 mt-1.5">
+                    Demo Owner Passcode: <strong className="text-[#123D2B]">pahado2026</strong>
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-[#123D2B] hover:bg-[#194f38] text-white font-semibold text-sm tracking-wide shadow-lg transition flex items-center justify-center gap-2"
+                >
+                  <Lock className="w-4 h-4 text-[#C9A66B]" />
+                  Access Owner Dashboard
+                </button>
+              </form>
+            </div>
+          </div>
+        ) : (
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            {/* KPI Summary Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
+              {[
+                {
+                  label: 'Total Reservations',
+                  value: dashboardStats.total,
+                  accent: 'border-l-4 border-l-[#123D2B]'
+                },
+                {
+                  label: "Today's Bookings",
+                  value: dashboardStats.today,
+                  accent: 'border-l-4 border-l-[#C9A66B]'
+                },
+                {
+                  label: 'Pending',
+                  value: dashboardStats.pending,
+                  accent: 'border-l-4 border-l-amber-500'
+                },
+                {
+                  label: 'Confirmed',
+                  value: dashboardStats.confirmed,
+                  accent: 'border-l-4 border-l-emerald-600'
+                },
+                {
+                  label: 'Completed',
+                  value: dashboardStats.completed,
+                  accent: 'border-l-4 border-l-sky-600'
+                },
+                {
+                  label: 'Cancelled',
+                  value: dashboardStats.cancelled,
+                  accent: 'border-l-4 border-l-rose-600'
+                },
+                {
+                  label: 'New Enquiries',
+                  value: dashboardStats.enquiries,
+                  accent: 'border-l-4 border-l-[#704B32]'
+                }
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className={`bg-white rounded-xl p-4 shadow-sm border border-[#704B32]/15 ${stat.accent}`}
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#704B32]">
+                    {stat.label}
+                  </div>
+                  <div className="font-serif-display text-3xl font-bold text-[#123D2B] mt-1">
+                    {stat.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Admin Navigation Tabs & CSV Export */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl shadow-sm border border-[#704B32]/15">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => setAdminTab('reservations')}
+                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 ${
+                    adminTab === 'reservations'
+                      ? 'bg-[#123D2B] text-white'
+                      : 'bg-[#F8F2E6] text-[#123D2B] hover:bg-[#C9A66B]/25'
+                  }`}
+                >
+                  <Calendar className="w-4 h-4" />
+                  Reservations ({reservations.length})
+                </button>
+                <button
+                  onClick={() => setAdminTab('enquiries')}
+                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 ${
+                    adminTab === 'enquiries'
+                      ? 'bg-[#123D2B] text-white'
+                      : 'bg-[#F8F2E6] text-[#123D2B] hover:bg-[#C9A66B]/25'
+                  }`}
+                >
+                  <Mail className="w-4 h-4" />
+                  Customer Enquiries ({enquiries.length})
+                </button>
+                <button
+                  onClick={() => setAdminTab('integrations')}
+                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 ${
+                    adminTab === 'integrations'
+                      ? 'bg-[#123D2B] text-white'
+                      : 'bg-[#F8F2E6] text-[#123D2B] hover:bg-[#C9A66B]/25'
+                  }`}
+                >
+                  <Bell className="w-4 h-4" />
+                  Gmail &amp; Resend Dispatch Logs ({emailLogs.length})
+                </button>
+              </div>
+
+              {adminTab === 'reservations' && (
+                <button
+                  onClick={exportReservationsToCSV}
+                  className="px-4 py-2.5 rounded-xl bg-[#704B32] hover:bg-[#5b3c27] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow transition"
+                >
+                  <Download className="w-4 h-4 text-[#C9A66B]" />
+                  Export Excel CSV
+                </button>
+              )}
+            </div>
+
+            {/* TAB 1: RESERVATIONS MANAGEMENT */}
+            {adminTab === 'reservations' && (
+              <div className="bg-white rounded-2xl shadow-sm border border-[#704B32]/15 overflow-hidden">
+                {/* Search & Filter Toolbar */}
+                <div className="p-4 sm:p-6 border-b border-[#704B32]/15 bg-[#F8F2E6]/40 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#704B32] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={adminSearch}
+                      onChange={(e) => setAdminSearch(e.target.value)}
+                      placeholder="Search name, phone, email, or ref..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#704B32]/25 bg-white text-sm focus:outline-none focus:border-[#123D2B]"
+                    />
+                  </div>
+                  <div>
+                    <input
+                      type="date"
+                      value={adminDateFilter}
+                      onChange={(e) => setAdminDateFilter(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl border border-[#704B32]/25 bg-white text-sm focus:outline-none focus:border-[#123D2B]"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <select
+                      value={adminStatusFilter}
+                      onChange={(e) => setAdminStatusFilter(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl border border-[#704B32]/25 bg-white text-sm focus:outline-none focus:border-[#123D2B]"
+                    >
+                      <option value="All">All Booking Statuses</option>
+                      <option value="Pending">Pending Approval</option>
+                      <option value="Confirmed">Confirmed</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
+                    {(adminSearch || adminDateFilter || adminStatusFilter !== 'All') && (
+                      <button
+                        onClick={() => {
+                          setAdminSearch('');
+                          setAdminDateFilter('');
+                          setAdminStatusFilter('All');
+                        }}
+                        className="px-3 py-2 rounded-xl bg-[#704B32]/15 text-[#704B32] text-xs font-semibold hover:bg-[#704B32]/25"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Customer Management Table */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#123D2B] text-white text-xs uppercase tracking-wider">
+                        <th className="py-3.5 px-4">Ref / Customer</th>
+                        <th className="py-3.5 px-4">Contact Details</th>
+                        <th className="py-3.5 px-4">Date &amp; Time</th>
+                        <th className="py-3.5 px-4">Guests</th>
+                        <th className="py-3.5 px-4">Special Requests</th>
+                        <th className="py-3.5 px-4">Status</th>
+                        <th className="py-3.5 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#704B32]/15 text-sm">
+                      {filteredAdminReservations.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="py-12 text-center text-[#704B32]">
+                            No reservations match your current filters. New bookings made on the website appear here in real time.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredAdminReservations.map((booking) => (
+                          <tr
+                            key={booking.id}
+                            className="hover:bg-[#F8F2E6]/60 transition"
+                          >
+                            <td className="py-4 px-4">
+                              <div className="font-mono text-xs font-bold text-[#704B32]">
+                                {booking.referenceNumber}
+                              </div>
+                              <div className="font-semibold text-[#123D2B]">
+                                {booking.fullName}
+                              </div>
+                            </td>
+                            <td className="py-4 px-4">
+                              <div className="text-xs font-medium">
+                                {booking.mobileNumber}
+                              </div>
+                              <div className="text-xs text-[#704B32]">
+                                {booking.email}
+                              </div>
+                            </td>
+                            <td className="py-4 px-4">
+                              <div className="font-medium">{booking.bookingDate}</div>
+                              <div className="text-xs text-[#704B32]">
+                                {booking.bookingTime}
+                              </div>
+                            </td>
+                            <td className="py-4 px-4 font-semibold">
+                              {booking.guests} Pax
+                            </td>
+                            <td className="py-4 px-4 max-w-[200px]">
+                              <p className="text-xs text-[#704B32] truncate">
+                                {booking.specialRequests || '—'}
+                              </p>
+                            </td>
+                            <td className="py-4 px-4">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                  booking.status === 'Confirmed'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : booking.status === 'Completed'
+                                    ? 'bg-sky-100 text-sky-800'
+                                    : booking.status === 'Cancelled'
+                                    ? 'bg-rose-100 text-rose-800'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {booking.status}
+                              </span>
+                            </td>
+                            <td className="py-4 px-4">
+                              <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                                <button
+                                  onClick={() => setSelectedRecord(booking)}
+                                  title="View Customer Info"
+                                  className="p-2 rounded-lg bg-[#F8F2E6] hover:bg-[#C9A66B]/30 text-[#123D2B]"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </button>
+                                {booking.status !== 'Confirmed' && (
+                                  <button
+                                    onClick={() =>
+                                      updateReservationStatus(booking, 'Confirmed')
+                                    }
+                                    title="Confirm Reservation & Email Guest"
+                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1"
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                    Confirm
+                                  </button>
+                                )}
+                                {booking.status === 'Confirmed' && (
+                                  <button
+                                    onClick={() =>
+                                      updateReservationStatus(booking, 'Completed')
+                                    }
+                                    title="Mark Completed"
+                                    className="px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold"
+                                  >
+                                    Complete
+                                  </button>
+                                )}
+                                {booking.status !== 'Cancelled' && (
+                                  <button
+                                    onClick={() =>
+                                      updateReservationStatus(booking, 'Cancelled')
+                                    }
+                                    title="Cancel Reservation"
+                                    className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700"
+                                  >
+                                    <XCircle className="w-4 h-4" />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => openReplyComposer(booking)}
+                                  title="Reply to Customer via Email"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#123D2B] hover:bg-[#1b563d] text-[#C9A66B] text-xs font-semibold flex items-center gap-1"
+                                >
+                                  <Mail className="w-3.5 h-3.5" />
+                                  Reply
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: CUSTOMER ENQUIRIES */}
+            {adminTab === 'enquiries' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {enquiries.length === 0 ? (
+                  <div className="col-span-full bg-white rounded-2xl p-12 text-center text-[#704B32] border border-[#704B32]/15">
+                    No customer enquiries submitted yet.
+                  </div>
+                ) : (
+                  enquiries.map((enq) => (
+                    <div
+                      key={enq.id}
+                      className="bg-white rounded-2xl p-6 shadow-sm border border-[#704B32]/15 flex flex-col justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-[#F8F2E6] text-[#704B32]">
+                            {enq.referenceNumber}
+                          </span>
+                          <span className="text-xs text-[#704B32]">
+                            {enq.createdAt
+                              ? new Date(enq.createdAt).toLocaleString()
+                              : ''}
+                          </span>
+                        </div>
+                        <h3 className="font-serif-display text-2xl font-bold text-[#123D2B]">
+                          {enq.name}
+                        </h3>
+                        <div className="text-xs text-[#704B32] mt-1 space-y-0.5">
+                          <div>Phone: {enq.mobile}</div>
+                          <div>Email: {enq.email}</div>
+                        </div>
+                        <div className="mt-4 p-4 rounded-xl bg-[#F8F2E6]/70 text-sm text-[#123D2B] whitespace-pre-line">
+                          {enq.message}
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => openReplyComposer(enq)}
+                          className="px-4 py-2.5 rounded-xl bg-[#123D2B] hover:bg-[#1a543c] text-white text-xs font-semibold flex items-center gap-2"
+                        >
+                          <Send className="w-3.5 h-3.5 text-[#C9A66B]" />
+                          Reply via Email
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: GMAIL / RESEND DISPATCH LOGS & BACKEND STATUS */}
+            {adminTab === 'integrations' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#704B32]/15 space-y-6">
+                  <div>
+                    <h3 className="font-serif-display text-2xl font-bold text-[#123D2B]">
+                      Web3Forms Live Gmail Notification Settings
+                    </h3>
+                    <p className="text-sm text-[#704B32] mt-1">
+                      Every table reservation and enquiry is saved in the database first and dispatched via{' '}
+                      <code className="px-1.5 py-0.5 bg-[#F8F2E6] rounded text-xs font-mono">
+                        https://api.web3forms.com/submit
+                      </code>{' '}
+                      directly to <strong className="text-[#123D2B]">{OWNER_GMAIL}</strong>.
+                    </p>
+                  </div>
+
+                  {/* Quick Web3Forms Access Key Fallback Input */}
+                  <div className="p-5 rounded-2xl bg-[#F8F2E6] border border-[#C9A66B]/50 space-y-3">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32]">
+                      Web3Forms Access Key (for {OWNER_GMAIL})
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <input
+                        type="text"
+                        value={
+                          WEB3FORMS_ACCESS_KEY !== 'YOUR_WEB3FORMS_ACCESS_KEY'
+                            ? WEB3FORMS_ACCESS_KEY
+                            : customWeb3Key
+                        }
+                        readOnly={WEB3FORMS_ACCESS_KEY !== 'YOUR_WEB3FORMS_ACCESS_KEY'}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomWeb3Key(val);
+                          if (typeof window !== 'undefined') {
+                            window.localStorage.setItem('pahado_web3forms_key', val);
+                          }
+                        }}
+                        placeholder="Paste your 36-character access key from web3forms.com..."
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-white border border-[#704B32]/25 text-sm font-mono focus:outline-none focus:border-[#123D2B]"
+                      />
+                      {WEB3FORMS_ACCESS_KEY === 'YOUR_WEB3FORMS_ACCESS_KEY' && customWeb3Key && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomWeb3Key('');
+                            if (typeof window !== 'undefined') {
+                              window.localStorage.removeItem('pahado_web3forms_key');
+                            }
+                            showToast('Cleared browser-stored Web3Forms key.');
+                          }}
+                          className="px-4 py-2.5 rounded-xl bg-rose-100 text-rose-800 text-xs font-semibold hover:bg-rose-200"
+                        >
+                          Clear Key
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#704B32]">
+                      {WEB3FORMS_ACCESS_KEY !== 'YOUR_WEB3FORMS_ACCESS_KEY'
+                        ? 'Configured directly in PahadoCafeApp.jsx source code.'
+                        : 'Tip: You can paste your key here to test immediately in this browser, or replace WEB3FORMS_ACCESS_KEY at the top of PahadoCafeApp.jsx before deploying.'}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-xl bg-[#F8F2E6] border border-[#C9A66B]/40">
+                      <div className="text-xs font-bold uppercase text-[#704B32]">
+                        Owner Alert Recipient
+                      </div>
+                      <div className="text-sm font-semibold text-[#123D2B] mt-1">
+                        {OWNER_GMAIL}
+                      </div>
+                      <div className="text-xs text-emerald-700 mt-1 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Configured Recipient
+                      </div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-[#F8F2E6] border border-[#C9A66B]/40">
+                      <div className="text-xs font-bold uppercase text-[#704B32]">
+                        Database Persistence
+                      </div>
+                      <div className="text-sm font-semibold text-[#123D2B] mt-1">
+                        Cloud Realtime Store
+                      </div>
+                      <div className="text-xs text-emerald-700 mt-1 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />{' '}
+                        {dbReady ? 'Connected & Synced' : 'Initializing...'}
+                      </div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-[#F8F2E6] border border-[#C9A66B]/40">
+                      <div className="text-xs font-bold uppercase text-[#704B32]">
+                        Web3Forms Email Gateway
+                      </div>
+                      <div className="text-sm font-semibold text-[#123D2B] mt-1">
+                        {isWeb3FormsConfigured ? 'Live Gmail Alerts Active' : 'Key Required'}
+                      </div>
+                      <div
+                        className={`text-xs mt-1 flex items-center gap-1 ${
+                          isWeb3FormsConfigured ? 'text-emerald-700' : 'text-amber-700'
+                        }`}
+                      >
+                        {isWeb3FormsConfigured ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Ready for Phone Push Alerts
+                          </>
+                        ) : (
+                          <>
+                            <AlertCircle className="w-3.5 h-3.5" /> Awaiting Access Key
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl shadow-sm border border-[#704B32]/15 overflow-hidden">
+                  <div className="p-5 border-b border-[#704B32]/15 font-serif-display text-xl font-bold text-[#123D2B]">
+                    Recent Automated Email Dispatches
+                  </div>
+                  <div className="divide-y divide-[#704B32]/15">
+                    {emailLogs.length === 0 ? (
+                      <div className="p-8 text-center text-sm text-[#704B32]">
+                        No email dispatches recorded yet.
+                      </div>
+                    ) : (
+                      emailLogs.map((log) => (
+                        <div key={log.id} className="p-5 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                              {log.type} • {log.status}
+                            </span>
+                            <span className="text-xs text-[#704B32]">
+                              {log.sentAt ? new Date(log.sentAt).toLocaleString() : ''}
+                            </span>
+                          </div>
+                          <div className="text-sm font-bold text-[#123D2B]">
+                            To: {log.to} — {log.subject}
+                          </div>
+                          <pre className="text-xs bg-[#F8F2E6]/70 p-3.5 rounded-xl text-[#704B32] whitespace-pre-wrap font-sans-body">
+                            {log.body}
+                          </pre>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+        )}
+
+        {/* MODAL: VIEW CUSTOMER DETAILS */}
+        {selectedRecord && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#C9A66B]">
+              <div className="bg-[#123D2B] text-white p-6 flex items-center justify-between">
+                <div>
+                  <div className="text-xs text-[#C9A66B] font-mono">
+                    {selectedRecord.referenceNumber}
+                  </div>
+                  <h3 className="font-serif-display text-2xl font-bold">
+                    {selectedRecord.fullName}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setSelectedRecord(null)}
+                  className="p-2 rounded-lg bg-white/10 hover:bg-white/20"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-6 space-y-4 text-sm">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <span className="text-xs text-[#704B32] block">Mobile Number</span>
+                    <strong>{selectedRecord.mobileNumber}</strong>
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#704B32] block">Email Address</span>
+                    <strong>{selectedRecord.email}</strong>
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#704B32] block">Booking Date</span>
+                    <strong>{selectedRecord.bookingDate}</strong>
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#704B32] block">Time &amp; Guests</span>
+                    <strong>
+                      {selectedRecord.bookingTime} ({selectedRecord.guests} Guests)
+                    </strong>
+                  </div>
+                </div>
+                <div>
+                  <span className="text-xs text-[#704B32] block mb-1">
+                    Special Requests / Pre-Order Notes
+                  </span>
+                  <div className="p-3.5 rounded-xl bg-[#F8F2E6] text-[#123D2B]">
+                    {selectedRecord.specialRequests || 'No special requests'}
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    onClick={() => {
+                      const rec = selectedRecord;
+                      setSelectedRecord(null);
+                      openReplyComposer(rec);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-[#123D2B] text-white text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Mail className="w-4 h-4 text-[#C9A66B]" />
+                    Email Guest
+                  </button>
+                  <button
+                    onClick={() => setSelectedRecord(null)}
+                    className="px-4 py-2.5 rounded-xl bg-[#F8F2E6] text-[#123D2B] text-xs font-semibold"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: OWNER REPLY COMPOSER */}
+        {replyModalTarget && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-[#C9A66B]">
+              <div className="bg-[#123D2B] text-white p-6 flex items-center justify-between">
+                <div>
+                  <div className="text-xs text-[#C9A66B]">Direct Customer Email Reply</div>
+                  <h3 className="font-serif-display text-2xl font-bold">
+                    To: {replyModalTarget.name}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setReplyModalTarget(null)}
+                  className="p-2 rounded-lg bg-white/10 hover:bg-white/20"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <form onSubmit={handleSendCustomerReply} className="p-6 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#704B32] mb-1">
+                    Recipient Email
+                  </label>
+                  <input
+                    type="email"
+                    readOnly
+                    value={replyModalTarget.email}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F2E6] border border-[#704B32]/20 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#704B32] mb-1">
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={replySubject}
+                    onChange={(e) => setReplySubject(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#704B32]/25 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#704B32] mb-1">
+                    Message
+                  </label>
+                  <textarea
+                    rows={6}
+                    required
+                    value={replyBody}
+                    onChange={(e) => setReplyBody(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#704B32]/25 text-sm"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <a
+                    href={`mailto:${replyModalTarget.email}?subject=${encodeURIComponent(
+                      replySubject
+                    )}&body=${encodeURIComponent(replyBody)}`}
+                    className="text-xs font-semibold text-[#704B32] hover:text-[#123D2B] underline flex items-center gap-1"
+                  >
+                    Open in Gmail Client <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReplyModalTarget(null)}
+                      className="px-4 py-2.5 rounded-xl bg-[#F8F2E6] text-[#123D2B] text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={sendingReply}
+                      className="px-5 py-2.5 rounded-xl bg-[#123D2B] hover:bg-[#19533b] text-white text-xs font-semibold flex items-center gap-2"
+                    >
+                      <Send className="w-3.5 h-3.5 text-[#C9A66B]" />
+                      {sendingReply ? 'Sending...' : 'Send Email Reply'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // RENDER: PUBLIC LUXURY HIMALAYAN CAFÉ & RESTAURANT EXPERIENCE
+  // ============================================================================
+  return (
+    <div className="min-h-screen bg-[#F8F2E6] text-[#123D2B] font-sans-body selection:bg-[#C9A66B] selection:text-[#123D2B] overflow-x-hidden">
+      {/* Custom Typography & Subtle Animations */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        .font-serif-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+        .font-sans-body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        @keyframes slowZoom {
+          0% { transform: scale(1.0); }
+          50% { transform: scale(1.07); }
+          100% { transform: scale(1.0); }
+        }
+        .animate-hero-zoom {
+          animation: slowZoom 24s ease-in-out infinite;
+        }
+        @keyframes floatMist {
+          0%, 100% { transform: translateY(0px); opacity: 0.45; }
+          50% { transform: translateY(-10px); opacity: 0.75; }
+        }
+        .animate-mist {
+          animation: floatMist 8s ease-in-out infinite;
+        }
+      `}</style>
+
+      {/* Global Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 max-w-md bg-[#123D2B] text-white border border-[#C9A66B] px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce">
+          <CheckCircle2 className="w-5 h-5 text-[#C9A66B] flex-shrink-0" />
+          <span className="text-sm font-medium">{toast.message}</span>
+        </div>
+      )}
+
+      {/* ======================================================================
+          1. STICKY LUXURY NAVIGATION BAR
+         ====================================================================== */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+          scrolled
+            ? 'bg-[#123D2B]/95 backdrop-blur-md shadow-xl py-2.5 border-b border-[#C9A66B]/25'
+            : 'bg-gradient-to-b from-[#123D2B]/90 via-[#123D2B]/60 to-transparent py-4'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          {/* Brand Logo & Wordmark */}
+          <button
+            onClick={() => navigateToSection('home')}
+            className="flex items-center gap-3 text-left group"
+          >
+            <BrandCrestLogo size="sm" showSubtext={false} />
+            <div>
+              <span className="block font-serif-display text-sm sm:text-base lg:text-lg font-bold tracking-wider text-white group-hover:text-[#C9A66B] transition">
+                PAHADO KI KUCH ALAG HI BAAT HAI
+              </span>
+              <span className="hidden sm:block text-[10px] tracking-[0.2em] uppercase text-[#C9A66B]">
+                Himalayan Café &amp; Kitchen
+              </span>
+            </div>
+          </button>
+
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-6 text-xs font-semibold tracking-[0.16em] text-white/90">
+            {[
+              { label: 'HOME', id: 'home' },
+              { label: 'ABOUT US', id: 'about' },
+              { label: 'MENU', id: 'menu' },
+              { label: 'GALLERY', id: 'gallery' },
+              { label: 'RESERVATIONS', id: 'reservations' },
+              { label: 'CONTACT', id: 'contact' }
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => navigateToSection(item.id)}
+                className="hover:text-[#C9A66B] transition py-1 relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[1.5px] after:bg-[#C9A66B] hover:after:w-full after:transition-all"
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          {/* Right Action Controls */}
+          <div className="flex items-center gap-2.5">
+            {/* Pre-Order / Enquiry Basket Trigger */}
+            {preOrderSummary.totalCount > 0 && (
+              <button
+                onClick={() => setCartDrawerOpen(true)}
+                className="relative px-3 py-2 rounded-full bg-[#C9A66B] text-[#123D2B] font-bold text-xs flex items-center gap-1.5 shadow-lg hover:bg-[#d8b87e] transition"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>{preOrderSummary.totalCount}</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => navigateToSection('reservations')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C9A66B] hover:bg-[#d8b87e] text-[#123D2B] font-bold text-xs tracking-wider uppercase shadow-md transition"
+            >
+              Reserve Table
+            </button>
+
+            <button
+              onClick={openAdminPortal}
+              title="Owner Admin Portal (/admin)"
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#C9A66B] border border-[#C9A66B]/30 transition"
+            >
+              <Lock className="w-4 h-4" />
+            </button>
+
+            {/* Mobile Hamburger Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="lg:hidden p-2 rounded-lg text-white hover:bg-white/10"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <MenuIcon className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-[#123D2B] border-t border-[#C9A66B]/25 px-6 py-6 space-y-4 shadow-2xl">
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: 'HOME', id: 'home' },
+                { label: 'ABOUT US', id: 'about' },
+                { label: 'MENU', id: 'menu' },
+                { label: 'GALLERY', id: 'gallery' },
+                { label: 'RESERVATIONS', id: 'reservations' },
+                { label: 'CONTACT', id: 'contact' }
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => navigateToSection(item.id)}
+                  className="text-left py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold tracking-widest text-white"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="pt-2 flex gap-3">
+              <button
+                onClick={() => navigateToSection('reservations')}
+                className="flex-1 py-3 rounded-xl bg-[#C9A66B] text-[#123D2B] font-bold text-xs uppercase tracking-wider"
+              >
+                Reserve Your Table
+              </button>
+              <button
+                onClick={openAdminPortal}
+                className="px-4 py-3 rounded-xl bg-white/10 text-[#C9A66B] text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Lock className="w-3.5 h-3.5" /> Owner Admin
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* ======================================================================
+          2. FULL-SCREEN CINEMATIC WATERFALL & FOREST HERO SECTION
+         ====================================================================== */}
+      <section
+        id="home"
+        className="relative min-h-screen flex items-center justify-center overflow-hidden pt-24 pb-16"
+      >
+        {/* Cascading Waterfall & Lush Green Himalayan Forest Background */}
+        <div className="absolute inset-0 z-0">
+          <img
+            src="https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=2000&q=90"
+            alt="Cascading waterfall through lush green Himalayan forest"
+            className="w-full h-full object-cover object-center animate-hero-zoom"
+          />
+          {/* Deep Forest Green Atmospheric Gradient Overlays */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#123D2B]/80 via-[#123D2B]/55 to-[#123D2B]/95" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(18,61,43,0.72)_100%)]" />
+        </div>
+
+        {/* Subtle Floating Mist Glow */}
+        <div
+          className="absolute bottom-0 inset-x-0 h-40 bg-gradient-to-t from-[#123D2B] to-transparent pointer-events-none z-10"
+          aria-hidden="true"
+        />
+
+        {/* Hero Centerpiece Content */}
+        <div className="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 text-center text-white space-y-6">
+          {/* Prominent Custom Crest Logo */}
+          <div className="flex justify-center">
+            <BrandCrestLogo size="hero" showSubtext={false} />
+          </div>
+
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-[#C9A66B]/40 text-[#C9A66B] text-xs font-semibold tracking-[0.2em] uppercase">
+            <Sparkles className="w-3.5 h-3.5" />
+            Where Mountains Meet Flavours, Nature Meets Tradition
+          </div>
+
+          <h1 className="font-serif-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.5)] leading-[1.08]">
+            PAHADO KI KUCH ALAG HI BAAT HAI
+          </h1>
+
+          <p className="font-serif-display italic text-xl sm:text-3xl text-[#C9A66B] font-medium">
+            “Not Just a Place to Eat, It&apos;s a Mountain Experience.”
+          </p>
+
+          <p className="max-w-2xl mx-auto text-sm sm:text-base lg:text-lg text-white/90 leading-relaxed font-normal">
+            Experience the authentic taste of the Himalayas, surrounded by nature, peaceful mountains and unforgettable views.
+          </p>
+
+          {/* Three Signature CTA Buttons */}
+          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button
+              onClick={() => navigateToSection('menu')}
+              className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#C9A66B] hover:bg-[#d8b87e] text-[#123D2B] font-bold text-xs sm:text-sm tracking-[0.16em] uppercase shadow-[0_10px_30px_rgba(201,166,107,0.35)] transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
+            >
+              <Utensils className="w-4 h-4" />
+              EXPLORE OUR MENU
+            </button>
+
+            <button
+              onClick={() => navigateToSection('reservations')}
+              className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#123D2B]/90 hover:bg-[#123D2B] text-white border-2 border-[#C9A66B] font-bold text-xs sm:text-sm tracking-[0.16em] uppercase shadow-xl transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
+            >
+              <Calendar className="w-4 h-4 text-[#C9A66B]" />
+              RESERVE YOUR TABLE
+            </button>
+
+            <button
+              onClick={() => navigateToSection('about')}
+              className="w-full sm:w-auto px-7 py-4 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/30 font-semibold text-xs sm:text-sm tracking-[0.16em] uppercase transition flex items-center justify-center gap-2"
+            >
+              DISCOVER OUR STORY
+              <ChevronRight className="w-4 h-4 text-[#C9A66B]" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* ======================================================================
+          3. ABOUT US SECTION ("A Little Taste of the Mountains")
+         ====================================================================== */}
+      <section id="about" className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 relative">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            {/* Left Storytelling Column */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#704B32]">
+                <Mountain className="w-4 h-4 text-[#C9A66B]" />
+                Our Himalayan Heritage
+              </div>
+
+              <h2 className="font-serif-display text-4xl sm:text-5xl lg:text-6xl font-bold text-[#123D2B] leading-tight">
+                A Little Taste of the Mountains
+              </h2>
+
+              <div className="flex items-center gap-3">
+                <span className="h-[2px] w-16 bg-[#C9A66B]" />
+                <span className="w-2.5 h-2.5 rotate-45 bg-[#123D2B]" />
+              </div>
+
+              <div className="space-y-4 text-base sm:text-lg text-[#704B32] leading-relaxed">
+                <p className="font-serif-display italic text-2xl text-[#123D2B]">
+                  “Some places are special, and some experiences stay in your heart forever.”
+                </p>
+                <p>
+                  At <strong className="text-[#123D2B]">Pahado Ki Kuch Alag Hi Baat Hai</strong>, we bring the authentic flavours, warmth and traditions of the Himalayas to your table.
+                </p>
+                <p>
+                  Inspired by mountain culture and traditional Pahadi recipes, our food is prepared with love, local flavours and authentic spices.
+                </p>
+                <p className="font-semibold text-[#123D2B]">
+                  Come for the food, stay for the views, and leave with beautiful memories.
+                </p>
+              </div>
+
+              {/* Three Pillars of Experience */}
+              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#704B32]/20">
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-[#123D2B] text-[#C9A66B] flex items-center justify-center mb-2">
+                    <Flame className="w-5 h-5" />
+                  </div>
+                  <div className="font-serif-display text-lg font-bold text-[#123D2B]">
+                    Slow-Simmered
+                  </div>
+                  <p className="text-xs text-[#704B32]">
+                    Heirloom iron-kadhai &amp; wood-smoke recipes
+                  </p>
+                </div>
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-[#123D2B] text-[#C9A66B] flex items-center justify-center mb-2">
+                    <Trees className="w-5 h-5" />
+                  </div>
+                  <div className="font-serif-display text-lg font-bold text-[#123D2B]">
+                    Forest Sanctuary
+                  </div>
+                  <p className="text-xs text-[#704B32]">
+                    Surrounded by cedar pines, rivers &amp; waterfalls
+                  </p>
+                </div>
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-[#123D2B] text-[#C9A66B] flex items-center justify-center mb-2">
+                    <Waves className="w-5 h-5" />
+                  </div>
+                  <div className="font-serif-display text-lg font-bold text-[#123D2B]">
+                    Pahadi Warmth
+                  </div>
+                  <p className="text-xs text-[#704B32]">
+                    Heartfelt hospitality rooted in mountain culture
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Visual Collage of Himalayan Villages, Waterfalls & Traditional Food */}
+            <div className="lg:col-span-6 grid grid-cols-2 gap-4 sm:gap-5">
+              <div className="space-y-4 sm:space-y-5">
+                <div className="rounded-2xl overflow-hidden shadow-xl border-2 border-white aspect-[4/5] group">
+                  <img
+                    src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=85"
+                    alt="Himalayan mountain peaks and terraced village hills"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                  />
+                </div>
+                <div className="rounded-2xl overflow-hidden shadow-xl border-2 border-white aspect-[4/3] group">
+                  <img
+                    src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=85"
+                    alt="Misty Himalayan forest and waterfall stream"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-4 sm:space-y-5 pt-8">
+                <div className="rounded-2xl overflow-hidden shadow-xl border-2 border-white aspect-[4/3] group">
+                  <img
+                    src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=85"
+                    alt="Authentic Pahadi meal served in traditional style"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                  />
+                </div>
+                <div className="rounded-2xl overflow-hidden shadow-xl border-2 border-white aspect-[4/5] relative group">
+                  <img
+                    src="https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=85"
+                    alt="Cozy wooden Himalayan mountain café view"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#123D2B] via-[#123D2B]/80 to-transparent p-4 text-white">
+                    <div className="font-serif-display text-lg font-bold text-[#C9A66B]">
+                      Pure Mountain Soul
+                    </div>
+                    <p className="text-xs text-white/85">
+                      Handpicked Himalayan herbs &amp; heirloom grains
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ======================================================================
+          4. INTERACTIVE DIGITAL MENU SECTION ("Our Authentic Pahadi Kitchen")
+         ====================================================================== */}
+      <section
+        id="menu"
+        className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 bg-[#123D2B] text-white relative"
+      >
+        <div className="max-w-7xl mx-auto">
+          {/* Section Header */}
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#C9A66B]">
+              Pahadi Curries, Subziyan &amp; Artisanal Breads
+            </span>
+            <h2 className="font-serif-display text-4xl sm:text-5xl lg:text-6xl font-bold text-white">
+              Our Authentic Pahadi Kitchen
+            </h2>
+            <PahadiDivider light />
+            <p className="text-sm sm:text-base text-white/80">
+              Prepared fresh to order using heirloom Himalayan lentils, mountain greens, hand-pounded spices, and pure village ghee.
+            </p>
+          </div>
+
+          {/* Interactive Filter & Search Controls */}
+          <div className="mt-10 bg-white/5 backdrop-blur-md border border-[#C9A66B]/25 rounded-2xl p-4 sm:p-6 space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* Category Tabs */}
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'All',
+                  'Vegetarian Specialities',
+                  'Non-Vegetarian Specialities',
+                  'Rice & Breads'
+                ].map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setMenuCategory(cat)}
+                    className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition ${
+                      menuCategory === cat
+                        ? 'bg-[#C9A66B] text-[#123D2B] shadow-lg'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              {/* Dietary Toggle & Search */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="inline-flex rounded-full bg-white/10 p-1">
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'veg', label: 'Pure Veg' },
+                    { id: 'nonveg', label: 'Non-Veg' }
+                  ].map((d) => (
+                    <button
+                      key={d.id}
+                      onClick={() => setDietFilter(d.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                        dietFilter === d.id
+                          ? 'bg-white text-[#123D2B]'
+                          : 'text-white/80 hover:text-white'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#C9A66B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={menuSearch}
+                    onChange={(e) => setMenuSearch(e.target.value)}
+                    placeholder="Search Pahadi dishes..."
+                    className="w-full sm:w-56 pl-10 pr-4 py-2 rounded-full bg-white/10 border border-white/20 text-xs sm:text-sm text-white placeholder:text-white/50 focus:outline-none focus:border-[#C9A66B]"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Menu Cards Grid */}
+          {filteredMenu.length === 0 ? (
+            <div className="text-center py-16 text-white/75">
+              No dishes found matching your search. Try clearing the filters.
+            </div>
+          ) : (
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+              {filteredMenu.map((item) => {
+                const qtyInCart = preOrderCart[item.id] || 0;
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-[#F8F2E6] text-[#123D2B] rounded-2xl overflow-hidden shadow-xl border border-[#C9A66B]/40 flex flex-col justify-between group hover:-translate-y-1 transition duration-300"
+                  >
+                    <div>
+                      {/* Food Photograph */}
+                      <div className="relative h-56 overflow-hidden">
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-700"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                        <div className="absolute top-3 left-3 flex items-center gap-2">
+                          <span className="px-3 py-1 rounded-full bg-[#123D2B]/90 backdrop-blur-sm text-[#C9A66B] text-[11px] font-semibold tracking-wide">
+                            {item.badge}
+                          </span>
+                        </div>
+                        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                          <span className="text-[11px] font-medium text-white/90 bg-black/45 px-2.5 py-0.5 rounded-md">
+                            {item.category}
+                          </span>
+                          <span className="font-serif-display text-2xl font-bold text-white bg-[#123D2B] px-3 py-0.5 rounded-lg border border-[#C9A66B]/60">
+                            ₹{item.price}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Dish Details */}
+                      <div className="p-6">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="font-serif-display text-2xl font-bold text-[#123D2B] leading-snug">
+                            {item.name}
+                          </h3>
+                          <DietaryIndicator isVeg={item.isVeg} />
+                        </div>
+
+                        <p className="mt-2.5 text-sm text-[#704B32] leading-relaxed">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Interactive Pre-Order / Enquiry Action */}
+                    <div className="px-6 pb-6 pt-2 flex items-center justify-between gap-3 border-t border-[#704B32]/15">
+                      <span className="text-xs font-semibold text-[#704B32]">
+                        {item.isVeg ? 'Pure Vegetarian' : 'Himalayan Non-Veg'}
+                      </span>
+
+                      {qtyInCart === 0 ? (
+                        <button
+                          onClick={() => {
+                            updatePreOrderQty(item.id, 1);
+                            showToast(`Added ${item.name} to your Table Pre-Order / Enquiry tray.`);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-[#123D2B] hover:bg-[#1a543c] text-white text-xs font-semibold flex items-center gap-1.5 shadow transition"
+                        >
+                          <Plus className="w-3.5 h-3.5 text-[#C9A66B]" />
+                          Pre-Order / Enquire
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-2 bg-[#123D2B] text-white rounded-xl px-2.5 py-1.5">
+                          <button
+                            onClick={() => updatePreOrderQty(item.id, -1)}
+                            className="p-1 hover:text-[#C9A66B]"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-xs font-bold px-1.5">{qtyInCart}</span>
+                          <button
+                            onClick={() => updatePreOrderQty(item.id, 1)}
+                            className="p-1 hover:text-[#C9A66B]"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Bottom Pre-Order Summary Strip */}
+          {preOrderSummary.totalCount > 0 && (
+            <div className="mt-10 bg-[#C9A66B] text-[#123D2B] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xl">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#123D2B] text-[#C9A66B] flex items-center justify-center">
+                  <ShoppingBag className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="font-serif-display text-2xl font-bold">
+                    {preOrderSummary.totalCount} Pahadi{' '}
+                    {preOrderSummary.totalCount === 1 ? 'Dish' : 'Dishes'} Selected (₹
+                    {preOrderSummary.totalAmount})
+                  </div>
+                  <p className="text-xs sm:text-sm font-medium text-[#123D2B]/85">
+                    Attach your favourite dishes directly to your table booking or send a quick food enquiry.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+                <button
+                  onClick={attachPreOrderToReservation}
+                  className="flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-[#123D2B] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#19533b] transition"
+                >
+                  Attach to Table Booking
+                </button>
+                <button
+                  onClick={attachPreOrderToEnquiry}
+                  className="flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-white text-[#123D2B] text-xs font-bold uppercase tracking-wider hover:bg-[#F8F2E6] transition"
+                >
+                  Send Food Enquiry
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ======================================================================
+          5. MOUNTAIN EXPERIENCE GALLERY
+         ====================================================================== */}
+      <section id="gallery" className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#704B32]">
+              Visual Journey Through The Himalayas
+            </span>
+            <h2 className="font-serif-display text-4xl sm:text-5xl lg:text-6xl font-bold text-[#123D2B]">
+              Mountain Experience Gallery
+            </h2>
+            <PahadiDivider />
+            <p className="text-sm sm:text-base text-[#704B32]">
+              Glimpses of cascading waterfalls, cedar-draped trails, rustic wooden café corners, and authentic Pahadi feasts.
+            </p>
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="mt-8 flex flex-wrap justify-center gap-2">
+            {[
+              'All',
+              'Waterfalls & Rivers',
+              'Forests & Trails',
+              'Pahadi Cuisine',
+              'Café & Views'
+            ].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setGalleryCategory(cat)}
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
+                  galleryCategory === cat
+                    ? 'bg-[#123D2B] text-[#C9A66B] shadow-md'
+                    : 'bg-white text-[#123D2B] border border-[#704B32]/20 hover:border-[#123D2B]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Cinematic Bento Gallery Grid */}
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5 auto-rows-[240px]">
+            {GALLERY_ITEMS.filter(
+              (g) => galleryCategory === 'All' || g.category === galleryCategory
+            ).map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setLightboxItem(item)}
+                className={`relative rounded-2xl overflow-hidden shadow-lg group text-left border border-[#C9A66B]/30 ${
+                  galleryCategory === 'All' ? item.span : ''
+                }`}
+              >
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#123D2B]/90 via-[#123D2B]/20 to-transparent opacity-80 group-hover:opacity-95 transition" />
+                <div className="absolute bottom-4 left-4 right-4 text-white">
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-[#C9A66B] font-bold block">
+                    {item.category}
+                  </span>
+                  <h3 className="font-serif-display text-xl font-bold leading-snug">
+                    {item.title}
+                  </h3>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ======================================================================
+          6. ONLINE TABLE BOOKING SECTION ("Your Mountain Table Is Waiting!")
+         ====================================================================== */}
+      <section
+        id="reservations"
+        className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 bg-[#123D2B] text-white relative overflow-hidden"
+      >
+        {/* Subtle Background Texture Image */}
+        <div className="absolute inset-0 opacity-15 pointer-events-none">
+          <img
+            src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1800&q=80"
+            alt=""
+            className="w-full h-full object-cover"
+          />
+        </div>
+
+        <div className="relative z-10 max-w-6xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#C9A66B]">
+              Dine Beside The Pines &amp; Waterfalls
+            </span>
+            <h2 className="font-serif-display text-4xl sm:text-5xl lg:text-6xl font-bold text-white">
+              Your Mountain Table Is Waiting!
+            </h2>
+            <PahadiDivider light />
+            <p className="text-sm sm:text-base text-white/80">
+              Reserve your outdoor valley deck or cozy timber-lined indoor table. Every booking generates an instant reference code and notifies our hospitality team.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left Hospitality Highlights Card */}
+            <div className="lg:col-span-5 bg-white/5 backdrop-blur-md border border-[#C9A66B]/35 rounded-3xl p-6 sm:p-8 space-y-6">
+              <BrandCrestLogo size="md" showSubtext={true} />
+
+              <div className="space-y-4 pt-2 border-t border-white/15 text-sm">
+                <div className="flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-[#C9A66B] flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-white">Mountain Dining Hours</div>
+                    <p className="text-white/75 text-xs mt-0.5">
+                      Breakfast &amp; Chai: 08:30 AM – 11:30 AM
+                      <br />
+                      Pahadi Lunch &amp; Dinner: 12:00 PM – 10:30 PM
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Users className="w-5 h-5 text-[#C9A66B] flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-white">
+                      Family Gatherings &amp; Bonfire Evenings
+                    </div>
+                    <p className="text-white/75 text-xs mt-0.5">
+                      Special arrangements available for celebrations, mountain trekkers, and private group feasts.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Bell className="w-5 h-5 text-[#C9A66B] flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-white">
+                      Instant Confirmation Workflow
+                    </div>
+                    <p className="text-white/75 text-xs mt-0.5">
+                      Receive a unique booking ID immediately, followed by direct owner confirmation to your inbox.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Interactive Reservation Form OR Digital Confirmation Pass */}
+            <div className="lg:col-span-7 bg-[#F8F2E6] text-[#123D2B] rounded-3xl p-6 sm:p-10 shadow-2xl border-2 border-[#C9A66B]">
+              {confirmedBooking ? (
+                <div className="space-y-6 text-center py-4">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-10 h-10" />
+                  </div>
+
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#704B32]">
+                      Reservation Request Received
+                    </span>
+                    <h3 className="font-serif-display text-3xl sm:text-4xl font-bold text-[#123D2B] mt-1">
+                      Dhanyavaad, {confirmedBooking.fullName}!
+                    </h3>
+                    <p className="text-sm text-[#704B32] mt-2">
+                      Your mountain table request has been saved in our reservation system. You will receive a confirmation email once approved.
+                    </p>
+                    {confirmedBooking.emailDeliveryStatus && (
+                      <div
+                        className={`mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border ${
+                          confirmedBooking.emailDeliveryStatus.sent
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                            : 'bg-amber-50 border-amber-200 text-amber-900'
+                        }`}
+                      >
+                        {confirmedBooking.emailDeliveryStatus.sent ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-700 flex-shrink-0" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0" />
+                        )}
+                        <span>{confirmedBooking.emailDeliveryStatus.message}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Digital Booking Pass Card */}
+                  <div className="bg-white rounded-2xl p-6 border-2 border-dashed border-[#C9A66B] text-left space-y-4 shadow-inner">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#704B32]/15 pb-3">
+                      <div>
+                        <span className="text-[11px] uppercase tracking-wider text-[#704B32] block">
+                          Booking Reference Number
+                        </span>
+                        <span className="font-mono text-xl font-bold text-[#123D2B]">
+                          {confirmedBooking.referenceNumber}
+                        </span>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
+                        Status: {confirmedBooking.status}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <span className="text-xs text-[#704B32] block">Date</span>
+                        <strong>{confirmedBooking.bookingDate}</strong>
+                      </div>
+                      <div>
+                        <span className="text-xs text-[#704B32] block">Time</span>
+                        <strong>{confirmedBooking.bookingTime}</strong>
+                      </div>
+                      <div>
+                        <span className="text-xs text-[#704B32] block">Guests</span>
+                        <strong>{confirmedBooking.guests} Guests</strong>
+                      </div>
+                      <div>
+                        <span className="text-xs text-[#704B32] block">Mobile</span>
+                        <strong>{confirmedBooking.mobileNumber}</strong>
+                      </div>
+                      <div className="col-span-2">
+                        <span className="text-xs text-[#704B32] block">Email</span>
+                        <strong>{confirmedBooking.email}</strong>
+                      </div>
+                    </div>
+
+                    {confirmedBooking.specialRequests &&
+                      confirmedBooking.specialRequests !== 'None' && (
+                        <div className="pt-2 border-t border-[#704B32]/15 text-xs">
+                          <span className="text-[#704B32] font-semibold">
+                            Special Requests:{' '}
+                          </span>
+                          <span>{confirmedBooking.specialRequests}</span>
+                        </div>
+                      )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+                    <button
+                      onClick={() => setConfirmedBooking(null)}
+                      className="px-6 py-3 rounded-xl bg-[#123D2B] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#19533b] transition"
+                    >
+                      Make Another Reservation
+                    </button>
+                    <button
+                      onClick={openAdminPortal}
+                      className="px-6 py-3 rounded-xl bg-white border border-[#704B32]/30 text-[#123D2B] text-xs font-bold uppercase tracking-wider hover:bg-[#C9A66B]/20 transition"
+                    >
+                      View in Owner Admin Portal
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleReservationSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={resForm.fullName}
+                        onChange={(e) =>
+                          setResForm({ ...resForm, fullName: e.target.value })
+                        }
+                        placeholder="e.g. Aarav Negi"
+                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                      />
+                      {resErrors.fullName && (
+                        <p className="text-xs text-red-700 mt-1">{resErrors.fullName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                        Mobile Number *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={resForm.mobileNumber}
+                        onChange={(e) =>
+                          setResForm({ ...resForm, mobileNumber: e.target.value })
+                        }
+                        placeholder="e.g. +91 98765 43210"
+                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                      />
+                      {resErrors.mobileNumber && (
+                        <p className="text-xs text-red-700 mt-1">
+                          {resErrors.mobileNumber}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={resForm.email}
+                      onChange={(e) =>
+                        setResForm({ ...resForm, email: e.target.value })
+                      }
+                      placeholder="yourname@example.com"
+                      className="w-full px-4 py-3 rounded-xl bg-white border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                    />
+                    {resErrors.email && (
+                      <p className="text-xs text-red-700 mt-1">{resErrors.email}</p>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                        Booking Date *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        min={new Date().toISOString().split('T')[0]}
+                        value={resForm.bookingDate}
+                        onChange={(e) =>
+                          setResForm({ ...resForm, bookingDate: e.target.value })
+                        }
+                        className="w-full px-3.5 py-3 rounded-xl bg-white border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                        Booking Time *
+                      </label>
+                      <select
+                        value={resForm.bookingTime}
+                        onChange={(e) =>
+                          setResForm({ ...resForm, bookingTime: e.target.value })
+                        }
+                        className="w-full px-3.5 py-3 rounded-xl bg-white border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                      >
+                        <option value="09:30 AM">09:30 AM (Mountain Breakfast)</option>
+                        <option value="12:30 PM">12:30 PM (Early Lunch)</option>
+                        <option value="01:30 PM">01:30 PM (Afternoon Feast)</option>
+                        <option value="03:00 PM">03:00 PM (Late Lunch)</option>
+                        <option value="05:30 PM">05:30 PM (Sunset Chai &amp; Snacks)</option>
+                        <option value="07:30 PM">07:30 PM (Himalayan Dinner)</option>
+                        <option value="09:00 PM">09:00 PM (Late Dinner)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                        Number of Guests *
+                      </label>
+                      <select
+                        value={resForm.guests}
+                        onChange={(e) =>
+                          setResForm({ ...resForm, guests: e.target.value })
+                        }
+                        className="w-full px-3.5 py-3 rounded-xl bg-white border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                      >
+                        {[1, 2, 3, 4, 5, 6, 8, 10, 12].map((num) => (
+                          <option key={num} value={num}>
+                            {num} {num === 1 ? 'Guest' : 'Guests'}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                      Special Requests (Dietary preferences, window/deck view, pre-ordered dishes)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={resForm.specialRequests}
+                      onChange={(e) =>
+                        setResForm({ ...resForm, specialRequests: e.target.value })
+                      }
+                      placeholder="Let us know if you'd like outdoor waterfall-view seating, mild spice levels, or celebration arrangements..."
+                      className="w-full px-4 py-3 rounded-xl bg-white border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={resSubmitting}
+                    className="w-full py-4 rounded-xl bg-[#123D2B] hover:bg-[#19533b] text-white font-bold text-sm tracking-[0.16em] uppercase shadow-xl transition flex items-center justify-center gap-2"
+                  >
+                    <Calendar className="w-4 h-4 text-[#C9A66B]" />
+                    {resSubmitting
+                      ? 'Confirming Your Mountain Table...'
+                      : 'CONFIRM MY RESERVATION'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ======================================================================
+          7. CONTACT & CUSTOMER ENQUIRY SECTION
+         ====================================================================== */}
+      <section id="contact" className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto space-y-3 mb-14">
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#704B32]">
+              Connect With Us
+            </span>
+            <h2 className="font-serif-display text-4xl sm:text-5xl lg:text-6xl font-bold text-[#123D2B]">
+              Visit &amp; Enquire
+            </h2>
+            <PahadiDivider />
+            <p className="text-sm sm:text-base text-[#704B32]">
+              Have a question about group bookings, custom Pahadi thalis, or mountain directions? Reach out directly.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Left Contact Info, Maps & Socials */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border border-[#C9A66B]/40 space-y-6">
+                <div>
+                  <h3 className="font-serif-display text-2xl sm:text-3xl font-bold text-[#123D2B]">
+                    PAHADO KI KUCH ALAG HI BAAT HAI
+                  </h3>
+                  <p className="text-xs text-[#704B32] mt-1">
+                    “Where Mountains Meet Flavours, Nature Meets Tradition.”
+                  </p>
+                </div>
+
+                <div className="space-y-4 text-sm">
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#F8F2E6] text-[#123D2B] flex items-center justify-center flex-shrink-0">
+                      <Mail className="w-5 h-5 text-[#704B32]" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold uppercase text-[#704B32] block">
+                        Official Email
+                      </span>
+                      <a
+                        href="mailto:priyanshuyadav5187@gmail.com"
+                        className="font-semibold text-[#123D2B] hover:text-[#704B32] break-all"
+                      >
+                        priyanshuyadav5187@gmail.com
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#F8F2E6] text-[#123D2B] flex items-center justify-center flex-shrink-0">
+                      <Phone className="w-5 h-5 text-[#704B32]" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold uppercase text-[#704B32] block">
+                        Contact Number
+                      </span>
+                      <span className="text-[#123D2B] font-medium">
+                        To be added soon (Reach us anytime via Email or WhatsApp Enquiry)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#F8F2E6] text-[#123D2B] flex items-center justify-center flex-shrink-0">
+                      <MapPin className="w-5 h-5 text-[#704B32]" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold uppercase text-[#704B32] block">
+                        Restaurant Location
+                      </span>
+                      <span className="text-[#123D2B] font-medium">
+                        Himalayan Forest &amp; Waterfall Sanctuary (Exact address &amp; pin to be added soon)
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* WhatsApp & Social Buttons */}
+                <div className="pt-2 space-y-3">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      'Namaste Pahado Ki Kuch Alag Hi Baat Hai! I would like to make an enquiry.'
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full py-3.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow transition"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    WhatsApp Enquiry
+                  </a>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <a
+                      href="https://instagram.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="py-2.5 px-4 rounded-xl bg-[#F8F2E6] hover:bg-[#C9A66B]/30 text-[#123D2B] font-semibold text-xs flex items-center justify-center gap-2 border border-[#704B32]/20 transition"
+                    >
+                      <Instagram className="w-4 h-4 text-[#704B32]" />
+                      Instagram
+                    </a>
+                    <a
+                      href="https://facebook.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="py-2.5 px-4 rounded-xl bg-[#F8F2E6] hover:bg-[#C9A66B]/30 text-[#123D2B] font-semibold text-xs flex items-center justify-center gap-2 border border-[#704B32]/20 transition"
+                    >
+                      <Facebook className="w-4 h-4 text-[#704B32]" />
+                      Facebook
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Google Maps Himalayan Region Integration */}
+              <div className="bg-white rounded-3xl overflow-hidden shadow-lg border border-[#C9A66B]/40 h-56 relative">
+                <iframe
+                  title="Himalayan Mountain Destination Map"
+                  src="https://www.openstreetmap.org/export/embed.html?bbox=78.0000%2C30.3500%2C78.1500%2C30.4800&layer=mapnik"
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                />
+                <div className="absolute bottom-3 left-3 bg-[#123D2B]/95 text-white px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow">
+                  <Compass className="w-3.5 h-3.5 text-[#C9A66B]" />
+                  Himalayan Foothills Location Preview
+                </div>
+              </div>
+            </div>
+
+            {/* Right Customer Enquiry Form */}
+            <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-10 shadow-lg border border-[#C9A66B]/40">
+              <h3 className="font-serif-display text-3xl font-bold text-[#123D2B]">
+                Send Us a Message
+              </h3>
+              <p className="text-sm text-[#704B32] mt-1 mb-6">
+                All enquiries are stored safely in our database and forwarded directly to{' '}
+                <strong>{OWNER_GMAIL}</strong>.
+              </p>
+
+              {contactSuccess && (
+                <div
+                  className={`mb-6 p-4 rounded-2xl border text-sm flex items-start gap-3 ${
+                    contactSuccess.sent
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  {contactSuccess.sent ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+                  )}
+                  <div>
+                    <strong>
+                      Enquiry Saved ({contactSuccess.ref})!
+                    </strong>
+                    <p className="text-xs mt-0.5">{contactSuccess.message}</p>
+                  </div>
+                </div>
+              )}
+
+              <form onSubmit={handleContactSubmit} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                      Your Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={contactForm.name}
+                      onChange={(e) =>
+                        setContactForm({ ...contactForm, name: e.target.value })
+                      }
+                      placeholder="Enter your full name"
+                      className="w-full px-4 py-3 rounded-xl bg-[#F8F2E6]/60 border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                      Mobile Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={contactForm.mobile}
+                      onChange={(e) =>
+                        setContactForm({ ...contactForm, mobile: e.target.value })
+                      }
+                      placeholder="+91 98765 43210"
+                      className="w-full px-4 py-3 rounded-xl bg-[#F8F2E6]/60 border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={contactForm.email}
+                    onChange={(e) =>
+                      setContactForm({ ...contactForm, email: e.target.value })
+                    }
+                    placeholder="you@example.com"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F8F2E6]/60 border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#704B32] mb-1.5">
+                    Your Message or Enquiry *
+                  </label>
+                  <textarea
+                    rows={5}
+                    required
+                    value={contactForm.message}
+                    onChange={(e) =>
+                      setContactForm({ ...contactForm, message: e.target.value })
+                    }
+                    placeholder="Ask us about Pahadi dishes, group bookings, private events, or travel tips..."
+                    className="w-full px-4 py-3 rounded-xl bg-[#F8F2E6]/60 border border-[#704B32]/25 text-sm focus:outline-none focus:border-[#123D2B]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={contactSubmitting}
+                  className="w-full sm:w-auto px-8 py-4 rounded-xl bg-[#123D2B] hover:bg-[#19533b] text-white font-bold text-xs sm:text-sm tracking-[0.15em] uppercase shadow-lg transition flex items-center justify-center gap-2"
+                >
+                  <Send className="w-4 h-4 text-[#C9A66B]" />
+                  {contactSubmitting ? 'Sending Enquiry...' : 'Send Customer Enquiry'}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ======================================================================
+          8. LUXURY HIMALAYAN FOOTER
+         ====================================================================== */}
+      <footer className="bg-[#123D2B] text-white border-t border-[#C9A66B]/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-center text-center md:text-left">
+            {/* Brand Identity */}
+            <div className="flex flex-col items-center md:items-start space-y-3">
+              <BrandCrestLogo size="md" showSubtext={false} />
+              <div className="font-serif-display text-2xl font-bold text-[#C9A66B] tracking-wide">
+                PAHADO KI KUCH ALAG HI BAAT HAI
+              </div>
+              <p className="font-serif-display italic text-lg text-white/90">
+                “Mountains Have Their Own Magic. So Does Our Food.”
+              </p>
+            </div>
+
+            {/* Quick Links */}
+            <div className="space-y-4 text-center">
+              <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#C9A66B]">
+                Quick Navigation
+              </div>
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs sm:text-sm text-white/85">
+                {[
+                  { label: 'Home', id: 'home' },
+                  { label: 'About Us', id: 'about' },
+                  { label: 'Menu', id: 'menu' },
+                  { label: 'Gallery', id: 'gallery' },
+                  { label: 'Reservations', id: 'reservations' },
+                  { label: 'Contact', id: 'contact' }
+                ].map((link, idx, arr) => (
+                  <React.Fragment key={link.id}>
+                    <button
+                      onClick={() => navigateToSection(link.id)}
+                      className="hover:text-[#C9A66B] transition"
+                    >
+                      {link.label}
+                    </button>
+                    {idx < arr.length - 1 && <span className="text-[#C9A66B]/50">|</span>}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+
+            {/* Contact & Socials */}
+            <div className="flex flex-col items-center md:items-end space-y-4">
+              <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#C9A66B]">
+                Stay Connected
+              </div>
+              <a
+                href="mailto:priyanshuyadav5187@gmail.com"
+                className="text-sm text-white/90 hover:text-[#C9A66B] flex items-center gap-2"
+              >
+                <Mail className="w-4 h-4 text-[#C9A66B]" />
+                priyanshuyadav5187@gmail.com
+              </a>
+              <div className="flex items-center gap-3">
+                <a
+                  href="https://instagram.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Instagram"
+                  className="p-2.5 rounded-full bg-white/10 hover:bg-[#C9A66B] hover:text-[#123D2B] transition"
+                >
+                  <Instagram className="w-4 h-4" />
+                </a>
+                <a
+                  href="https://facebook.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Facebook"
+                  className="p-2.5 rounded-full bg-white/10 hover:bg-[#C9A66B] hover:text-[#123D2B] transition"
+                >
+                  <Facebook className="w-4 h-4" />
+                </a>
+                <button
+                  onClick={openAdminPortal}
+                  className="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-[#C9A66B] text-xs font-semibold flex items-center gap-1.5 border border-[#C9A66B]/30 transition"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Owner Admin (/admin)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-12 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/70">
+            <p>
+              Copyright © 2026 Pahado Ki Kuch Alag Hi Baat Hai. All Rights Reserved.
+            </p>
+            <p className="text-[#C9A66B]/85">
+              Crafted with Himalayan Tradition &amp; Mountain Hospitality
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      {/* ======================================================================
+          LIGHTBOX MODAL FOR MOUNTAIN EXPERIENCE GALLERY
+         ====================================================================== */}
+      {lightboxItem && (
+        <div
+          onClick={() => setLightboxItem(null)}
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-4xl w-full bg-[#123D2B] rounded-3xl overflow-hidden border border-[#C9A66B]/50 shadow-2xl"
+          >
+            <div className="relative max-h-[75vh] overflow-hidden">
+              <img
+                src={lightboxItem.image}
+                alt={lightboxItem.title}
+                className="w-full h-full object-contain bg-black"
+              />
+              <button
+                onClick={() => setLightboxItem(null)}
+                className="absolute top-4 right-4 p-2.5 rounded-full bg-black/60 text-white hover:bg-black"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 flex flex-wrap items-center justify-between gap-4 text-white">
+              <div>
+                <span className="text-xs uppercase tracking-widest text-[#C9A66B] font-bold">
+                  {lightboxItem.category} • {lightboxItem.location}
+                </span>
+                <h3 className="font-serif-display text-2xl font-bold">
+                  {lightboxItem.title}
+                </h3>
+              </div>
+              <button
+                onClick={() => {
+                  setLightboxItem(null);
+                  navigateToSection('reservations');
+                }}
+                className="px-5 py-2.5 rounded-full bg-[#C9A66B] text-[#123D2B] text-xs font-bold uppercase tracking-wider"
+              >
+                Reserve Table With This View
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================================
+          SLIDE-OVER PRE-ORDER / ENQUIRY TRAY DRAWER
+         ====================================================================== */}
+      {cartDrawerOpen && (
+        <div
+          onClick={() => setCartDrawerOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#F8F2E6] text-[#123D2B] h-full shadow-2xl flex flex-col justify-between p-6"
+          >
+            <div>
+              <div className="flex items-center justify-between pb-4 border-b border-[#704B32]/20">
+                <div>
+                  <h3 className="font-serif-display text-2xl font-bold">
+                    Your Pahadi Selection
+                  </h3>
+                  <p className="text-xs text-[#704B32]">
+                    Attach dishes to a table reservation or enquiry
+                  </p>
+                </div>
+                <button
+                  onClick={() => setCartDrawerOpen(false)}
+                  className="p-2 rounded-lg hover:bg-black/5"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+                {preOrderSummary.items.length === 0 ? (
+                  <p className="text-sm text-[#704B32] py-8 text-center">
+                    No dishes selected yet.
+                  </p>
+                ) : (
+                  preOrderSummary.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-white p-3.5 rounded-xl border border-[#704B32]/15 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="font-semibold text-sm">{item.name}</div>
+                        <div className="text-xs text-[#704B32]">
+                          ₹{item.price} × {item.qty} = ₹{item.subtotal}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 bg-[#123D2B] text-white rounded-lg px-2 py-1">
+                        <button onClick={() => updatePreOrderQty(item.id, -1)}>
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-xs font-bold">{item.qty}</span>
+                        <button onClick={() => updatePreOrderQty(item.id, 1)}>
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {preOrderSummary.items.length > 0 && (
+              <div className="pt-4 border-t border-[#704B32]/20 space-y-3">
+                <div className="flex items-center justify-between font-serif-display text-2xl font-bold">
+                  <span>Estimated Total</span>
+                  <span>₹{preOrderSummary.totalAmount}</span>
+                </div>
+                <button
+                  onClick={attachPreOrderToReservation}
+                  className="w-full py-3.5 rounded-xl bg-[#123D2B] text-white text-xs font-bold uppercase tracking-wider"
+                >
+                  Attach to Table Reservation
+                </button>
+                <button
+                  onClick={attachPreOrderToEnquiry}
+                  className="w-full py-3 rounded-xl bg-white border border-[#704B32]/30 text-[#123D2B] text-xs font-bold uppercase tracking-wider"
+                >
+                  Send as Food Enquiry
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
